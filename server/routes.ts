@@ -1,0 +1,392 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import session from "express-session";
+import MemoryStore from "memorystore";
+import { storage } from "./storage";
+import { 
+  loginSchema, registerSchema, changePasswordSchema,
+  insertGameSchema, insertAccountSchema, type User
+} from "@shared/schema";
+import bcrypt from "bcrypt";
+
+const MemoryStoreSession = MemoryStore(session);
+
+declare module "express-session" {
+  interface SessionData {
+    userId?: number;
+    user?: User;
+  }
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Session middleware
+  app.use(
+    session({
+      store: new MemoryStoreSession({
+        checkPeriod: 86400000, // prune expired entries every 24h
+      }),
+      secret: process.env.SESSION_SECRET || "your-secret-key",
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        secure: process.env.NODE_ENV === "production",
+        httpOnly: true,
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      },
+    })
+  );
+
+  // Middleware to check authentication
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.session?.userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    next();
+  };
+
+  // Middleware to check role
+  const requireRole = (roles: string[]) => (req: any, res: any, next: any) => {
+    if (!req.session?.user || !roles.includes(req.session.user.role)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    next();
+  };
+
+  // Audit logging helper
+  const logAudit = async (actionType: string, entityType: string, userEmail: string, details: string, entityId?: number) => {
+    await storage.createAuditLog({
+      userId: null,
+      userEmail,
+      actionType,
+      entityType,
+      entityId,
+      details
+    });
+  };
+
+  // Authentication routes
+  app.post("/api/register", async (req, res) => {
+    try {
+      const data = registerSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(data.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+
+      // Create user
+      const user = await storage.createUser({
+        name: data.name,
+        email: data.email,
+        password: hashedPassword,
+        role: "viewer", // Default role
+        organization: data.organization
+      });
+
+      await logAudit("CREATE", "User", "system", `Created new user: ${user.email}`);
+
+      res.json({ message: "User created successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/login", async (req, res) => {
+    try {
+      const data = loginSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(data.email);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      const validPassword = await bcrypt.compare(data.password, user.password);
+      if (!validPassword) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      req.session.userId = user.id;
+      req.session.user = user;
+
+      await logAudit("LOGIN", "User", user.email, `User logged in`);
+
+      res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, organization: user.organization } });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/logout", requireAuth, async (req, res) => {
+    const userEmail = req.session.user?.email || "unknown";
+    await logAudit("LOGOUT", "User", userEmail, `User logged out`);
+    
+    req.session.destroy(() => {
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/me", requireAuth, (req, res) => {
+    res.json({ user: req.session.user });
+  });
+
+  app.post("/api/change-password", requireAuth, async (req, res) => {
+    try {
+      const data = changePasswordSchema.parse(req.body);
+      const userId = req.session.userId!;
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const validPassword = await bcrypt.compare(data.currentPassword, user.password);
+      if (!validPassword) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
+
+      const hashedPassword = await bcrypt.hash(data.newPassword, 10);
+      await storage.updateUserPassword(userId, hashedPassword);
+
+      await logAudit("UPDATE", "User", user.email, `Changed password`);
+
+      res.json({ message: "Password updated successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // User management routes (Admin only)
+  app.get("/api/users", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const users = await storage.getAllUsers();
+    const safeUsers = users.map(({ password, ...user }) => user);
+    res.json(safeUsers);
+  });
+
+  app.post("/api/users", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const data = registerSchema.parse(req.body);
+      
+      const existingUser = await storage.getUserByEmail(data.email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists" });
+      }
+
+      const hashedPassword = await bcrypt.hash(data.password, 10);
+      const user = await storage.createUser({
+        name: data.name,
+        email: data.email,
+        password: hashedPassword,
+        role: req.body.role || "viewer",
+        organization: data.organization
+      });
+
+      const adminEmail = req.session.user?.email || "unknown";
+      await logAudit("CREATE", "User", adminEmail, `Created user: ${user.email} with role: ${user.role}`);
+
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/users/:id/role", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const { role } = req.body;
+      
+      const user = await storage.updateUserRole(userId, role);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const adminEmail = req.session.user?.email || "unknown";
+      await logAudit("UPDATE", "User", adminEmail, `Changed role of ${user.email} to ${role}`);
+
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/users/:id/password", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const { newPassword } = req.body;
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await storage.updateUserPassword(userId, hashedPassword);
+
+      const adminEmail = req.session.user?.email || "unknown";
+      await logAudit("UPDATE", "User", adminEmail, `Reset password for ${user.email}`);
+
+      res.json({ message: "Password updated successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/users/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await storage.deleteUser(userId);
+
+      const adminEmail = req.session.user?.email || "unknown";
+      await logAudit("DELETE", "User", adminEmail, `Deleted user: ${user.email}`);
+
+      res.json({ message: "User deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Game management routes (Contributor/Admin)
+  app.get("/api/games", requireAuth, async (req, res) => {
+    const provider = req.query.provider as string;
+    const games = provider ? 
+      await storage.getGamesByProvider(provider) : 
+      await storage.getAllGames();
+    res.json(games);
+  });
+
+  app.post("/api/games", requireAuth, requireRole(["contributor", "admin"]), async (req, res) => {
+    try {
+      const data = insertGameSchema.parse(req.body);
+      const game = await storage.createGame(data);
+
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("CREATE", "Game", userEmail, `Created game: ${game.gameName} (${game.gameCode})`);
+
+      res.json(game);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Account management routes (Contributor/Admin)
+  app.get("/api/accounts", requireAuth, async (req, res) => {
+    const filters = {
+      currency: req.query.currency as string,
+      provider: req.query.provider as string,
+      endpoint: req.query.endpoint as string,
+      dc: req.query.dc as string,
+    };
+    
+    const accounts = await storage.getAccountsByFilters(filters);
+    res.json(accounts);
+  });
+
+  app.post("/api/accounts", requireAuth, requireRole(["contributor", "admin"]), async (req, res) => {
+    try {
+      const data = insertAccountSchema.parse(req.body);
+      const account = await storage.createAccount(data);
+
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("CREATE", "Account", userEmail, `Created account: ${account.accountName}`);
+
+      res.json(account);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Audit log routes (Admin/Auditor)
+  app.get("/api/audit-logs", requireAuth, requireRole(["admin", "auditor"]), async (req, res) => {
+    const filters = {
+      actionType: req.query.actionType as string,
+      entityType: req.query.entityType as string,
+      userEmail: req.query.userEmail as string,
+      limit: req.query.limit ? parseInt(req.query.limit as string) : 10,
+      offset: req.query.offset ? parseInt(req.query.offset as string) : 0,
+    };
+
+    const result = await storage.getAuditLogs(filters);
+    res.json(result);
+  });
+
+  // Reference data routes
+  app.get("/api/game-providers", requireAuth, async (req, res) => {
+    const providers = await storage.getGameProviders();
+    res.json(providers);
+  });
+
+  app.get("/api/endpoints", requireAuth, async (req, res) => {
+    const providerId = req.query.providerId ? parseInt(req.query.providerId as string) : undefined;
+    const endpoints = await storage.getEndpoints(providerId);
+    res.json(endpoints);
+  });
+
+  app.get("/api/currencies", requireAuth, async (req, res) => {
+    const currencies = await storage.getCurrencies();
+    res.json(currencies);
+  });
+
+  app.get("/api/content-types", requireAuth, async (req, res) => {
+    const contentTypes = await storage.getContentTypes();
+    res.json(contentTypes);
+  });
+
+  app.get("/api/platforms", requireAuth, async (req, res) => {
+    const platforms = await storage.getPlatforms();
+    res.json(platforms);
+  });
+
+  app.get("/api/launch-types", requireAuth, async (req, res) => {
+    const launchTypes = await storage.getLaunchTypes();
+    res.json(launchTypes);
+  });
+
+  app.get("/api/languages", requireAuth, async (req, res) => {
+    const languages = await storage.getLanguages();
+    res.json(languages);
+  });
+
+  // Game action routes
+  app.post("/api/generate-game-url", requireAuth, async (req, res) => {
+    // Mock URL generation
+    const url = `https://game.example.com/play?game=${req.body.gameCode}&account=${req.body.account}&lang=${req.body.language}`;
+    res.json({ url });
+  });
+
+  app.post("/api/player-balances", requireAuth, async (req, res) => {
+    // Mock balance data
+    const balances = [
+      { productName: "Main Wallet", amount: "$1,234.56" },
+      { productName: "Bonus Wallet", amount: "$89.23" }
+    ];
+    res.json(balances);
+  });
+
+  app.post("/api/transactions", requireAuth, async (req, res) => {
+    const { type, amount, account } = req.body;
+    
+    const userEmail = req.session.user?.email || "unknown";
+    await logAudit("CREATE", "Transaction", userEmail, `${type} of ${amount} for account ${account}`);
+    
+    res.json({ message: `${type} processed successfully`, transactionId: Date.now() });
+  });
+
+  app.post("/api/generate-playcheck-url", requireAuth, async (req, res) => {
+    const url = `https://playcheck.example.com/check?account=${req.body.account}`;
+    res.json({ url });
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
