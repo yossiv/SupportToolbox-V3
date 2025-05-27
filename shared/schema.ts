@@ -1,0 +1,152 @@
+import { pgTable, text, serial, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  role: text("role").notNull().default("viewer"), // viewer, contributor, admin, auditor
+  organization: text("organization").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const games = pgTable("games", {
+  id: serial("id").primaryKey(),
+  gameName: text("game_name").notNull(),
+  gameCode: text("game_code").notNull().unique(),
+  provider: text("provider").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const accounts = pgTable("accounts", {
+  id: serial("id").primaryKey(),
+  accountName: text("account_name").notNull(),
+  accountAgent: text("account_agent"),
+  accountAgentClient: text("account_agent_client"),
+  currency: text("currency").notNull(),
+  gameProviderID: text("game_provider_id"),
+  accountType: text("account_type"),
+  dc: text("dc"), // data center
+  mgPlayerID: text("mg_player_id"),
+  registeredCasinoID: text("registered_casino_id"),
+  networkID: text("network_id"),
+  baseUrl: text("base_url"),
+  playerID: text("player_id"),
+  agentID: text("agent_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  userEmail: text("user_email").notNull(),
+  actionType: text("action_type").notNull(), // CREATE, UPDATE, DELETE, LOGIN, LOGOUT
+  entityType: text("entity_type").notNull(), // User, Game, Account
+  entityId: integer("entity_id"),
+  details: text("details").notNull(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const gameProviders = pgTable("game_providers", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const endpoints = pgTable("endpoints", {
+  id: serial("id").primaryKey(),
+  providerId: integer("provider_id").references(() => gameProviders.id),
+  description: text("description").notNull(),
+  url: text("url").notNull(),
+});
+
+export const currencies = pgTable("currencies", {
+  id: serial("id").primaryKey(),
+  isoCode: text("iso_code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const contentTypes = pgTable("content_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+});
+
+export const platforms = pgTable("platforms", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const launchTypes = pgTable("launch_types", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const languages = pgTable("languages", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertGameSchema = createInsertSchema(games).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAccountSchema = createInsertSchema(accounts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  timestamp: true,
+});
+
+// Validation schemas
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export const registerSchema = insertUserSchema.extend({
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8),
+  confirmPassword: z.string(),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Game = typeof games.$inferSelect;
+export type InsertGame = z.infer<typeof insertGameSchema>;
+export type Account = typeof accounts.$inferSelect;
+export type InsertAccount = z.infer<typeof insertAccountSchema>;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type GameProvider = typeof gameProviders.$inferSelect;
+export type Endpoint = typeof endpoints.$inferSelect;
+export type Currency = typeof currencies.$inferSelect;
+export type ContentType = typeof contentTypes.$inferSelect;
+export type Platform = typeof platforms.$inferSelect;
+export type LaunchType = typeof launchTypes.$inferSelect;
+export type Language = typeof languages.$inferSelect;

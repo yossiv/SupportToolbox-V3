@@ -1,0 +1,318 @@
+import { 
+  users, games, accounts, auditLogs, gameProviders, endpoints, 
+  currencies, contentTypes, platforms, launchTypes, languages,
+  type User, type InsertUser, type Game, type InsertGame, 
+  type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
+  type GameProvider, type Endpoint, type Currency, type ContentType,
+  type Platform, type LaunchType, type Language
+} from "@shared/schema";
+
+export interface IStorage {
+  // User operations
+  getUser(id: number): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUserRole(id: number, role: string): Promise<User | undefined>;
+  updateUserPassword(id: number, password: string): Promise<User | undefined>;
+  deleteUser(id: number): Promise<boolean>;
+  getAllUsers(): Promise<User[]>;
+
+  // Game operations
+  getAllGames(): Promise<Game[]>;
+  createGame(game: InsertGame): Promise<Game>;
+  getGamesByProvider(provider: string): Promise<Game[]>;
+
+  // Account operations
+  getAllAccounts(): Promise<Account[]>;
+  createAccount(account: InsertAccount): Promise<Account>;
+  getAccountsByFilters(filters: {
+    currency?: string;
+    provider?: string;
+    endpoint?: string;
+    dc?: string;
+  }): Promise<Account[]>;
+
+  // Audit operations
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(filters?: {
+    actionType?: string;
+    entityType?: string;
+    userEmail?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ logs: AuditLog[]; total: number }>;
+
+  // Reference data
+  getGameProviders(): Promise<GameProvider[]>;
+  getEndpoints(providerId?: number): Promise<Endpoint[]>;
+  getCurrencies(): Promise<Currency[]>;
+  getContentTypes(): Promise<ContentType[]>;
+  getPlatforms(): Promise<Platform[]>;
+  getLaunchTypes(): Promise<LaunchType[]>;
+  getLanguages(): Promise<Language[]>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<number, User>;
+  private games: Map<number, Game>;
+  private accounts: Map<number, Account>;
+  private auditLogs: Map<number, AuditLog>;
+  private gameProviders: Map<number, GameProvider>;
+  private endpoints: Map<number, Endpoint>;
+  private currencies: Map<number, Currency>;
+  private contentTypes: Map<number, ContentType>;
+  private platforms: Map<number, Platform>;
+  private launchTypes: Map<number, LaunchType>;
+  private languages: Map<number, Language>;
+  private currentId: number;
+
+  constructor() {
+    this.users = new Map();
+    this.games = new Map();
+    this.accounts = new Map();
+    this.auditLogs = new Map();
+    this.gameProviders = new Map();
+    this.endpoints = new Map();
+    this.currencies = new Map();
+    this.contentTypes = new Map();
+    this.platforms = new Map();
+    this.launchTypes = new Map();
+    this.languages = new Map();
+    this.currentId = 1;
+    this.initializeReferenceData();
+  }
+
+  private initializeReferenceData() {
+    // Game Providers
+    this.gameProviders.set(1, { id: 1, code: "All", name: "All Providers" });
+    this.gameProviders.set(2, { id: 2, code: "SMG", name: "Smart Gaming" });
+    this.gameProviders.set(3, { id: 3, code: "UPG", name: "Universal Play Gaming" });
+    this.gameProviders.set(4, { id: 4, code: "EVP", name: "Evolution" });
+    this.gameProviders.set(5, { id: 5, code: "PRA", name: "Pragmatic Play" });
+
+    // Endpoints
+    this.endpoints.set(1, { id: 1, providerId: 2, description: "Production Endpoint", url: "https://api.smg.prod" });
+    this.endpoints.set(2, { id: 2, providerId: 2, description: "Staging Endpoint", url: "https://api.smg.staging" });
+    this.endpoints.set(3, { id: 3, providerId: 3, description: "Production Endpoint", url: "https://api.upg.prod" });
+    this.endpoints.set(4, { id: 4, providerId: 3, description: "Staging Endpoint", url: "https://api.upg.staging" });
+
+    // Currencies
+    this.currencies.set(1, { id: 1, isoCode: "USD", name: "US Dollar" });
+    this.currencies.set(2, { id: 2, isoCode: "EUR", name: "Euro" });
+    this.currencies.set(3, { id: 3, isoCode: "GBP", name: "British Pound" });
+
+    // Content Types
+    this.contentTypes.set(1, { id: 1, name: "Game" });
+    this.contentTypes.set(2, { id: 2, name: "Lobby" });
+    this.contentTypes.set(3, { id: 3, name: "Other" });
+
+    // Platforms
+    this.platforms.set(1, { id: 1, code: "WEB", name: "Web" });
+    this.platforms.set(2, { id: 2, code: "MOBILE", name: "Mobile" });
+    this.platforms.set(3, { id: 3, code: "DESKTOP", name: "Desktop" });
+
+    // Launch Types
+    this.launchTypes.set(1, { id: 1, code: "INSTANT", name: "Instant Play" });
+    this.launchTypes.set(2, { id: 2, code: "DOWNLOAD", name: "Download" });
+
+    // Languages
+    this.languages.set(1, { id: 1, code: "EN", name: "English" });
+    this.languages.set(2, { id: 2, code: "ES", name: "Spanish" });
+    this.languages.set(3, { id: 3, code: "FR", name: "French" });
+
+    // Sample Games
+    this.games.set(1, { id: 1, gameName: "Sweet Bonanza", gameCode: "SB001", provider: "PRA", createdAt: new Date() });
+    this.games.set(2, { id: 2, gameName: "Book of Dead", gameCode: "BOD001", provider: "PRA", createdAt: new Date() });
+    this.games.set(3, { id: 3, gameName: "Lightning Roulette", gameCode: "LR001", provider: "EVP", createdAt: new Date() });
+
+    // Sample Accounts
+    this.accounts.set(1, {
+      id: 1,
+      accountName: "TestPlayer001",
+      accountAgent: "TestAgent",
+      accountAgentClient: "client_123",
+      currency: "USD",
+      gameProviderID: "PRA",
+      accountType: "Real",
+      dc: "TNG",
+      mgPlayerID: "MG001",
+      registeredCasinoID: "REG001",
+      networkID: "NET001",
+      baseUrl: "https://api.test.com",
+      playerID: "PLAYER001",
+      agentID: "AGENT001",
+      createdAt: new Date()
+    });
+  }
+
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const id = this.currentId++;
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      createdAt: new Date() 
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async updateUserRole(id: number, role: string): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (user) {
+      const updatedUser = { ...user, role };
+      this.users.set(id, updatedUser);
+      return updatedUser;
+    }
+    return undefined;
+  }
+
+  async updateUserPassword(id: number, password: string): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (user) {
+      const updatedUser = { ...user, password };
+      this.users.set(id, updatedUser);
+      return updatedUser;
+    }
+    return undefined;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    return this.users.delete(id);
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
+
+  async getAllGames(): Promise<Game[]> {
+    return Array.from(this.games.values());
+  }
+
+  async createGame(insertGame: InsertGame): Promise<Game> {
+    const id = this.currentId++;
+    const game: Game = { 
+      ...insertGame, 
+      id, 
+      createdAt: new Date() 
+    };
+    this.games.set(id, game);
+    return game;
+  }
+
+  async getGamesByProvider(provider: string): Promise<Game[]> {
+    return Array.from(this.games.values()).filter(game => 
+      provider === "All" || game.provider === provider
+    );
+  }
+
+  async getAllAccounts(): Promise<Account[]> {
+    return Array.from(this.accounts.values());
+  }
+
+  async createAccount(insertAccount: InsertAccount): Promise<Account> {
+    const id = this.currentId++;
+    const account: Account = { 
+      ...insertAccount, 
+      id, 
+      createdAt: new Date() 
+    };
+    this.accounts.set(id, account);
+    return account;
+  }
+
+  async getAccountsByFilters(filters: {
+    currency?: string;
+    provider?: string;
+    endpoint?: string;
+    dc?: string;
+  }): Promise<Account[]> {
+    return Array.from(this.accounts.values()).filter(account => {
+      if (filters.currency && account.currency !== filters.currency) return false;
+      if (filters.dc && account.dc !== filters.dc) return false;
+      // Add more filter logic as needed
+      return true;
+    });
+  }
+
+  async createAuditLog(insertLog: InsertAuditLog): Promise<AuditLog> {
+    const id = this.currentId++;
+    const log: AuditLog = { 
+      ...insertLog, 
+      id, 
+      timestamp: new Date() 
+    };
+    this.auditLogs.set(id, log);
+    return log;
+  }
+
+  async getAuditLogs(filters?: {
+    actionType?: string;
+    entityType?: string;
+    userEmail?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ logs: AuditLog[]; total: number }> {
+    let logs = Array.from(this.auditLogs.values());
+    
+    if (filters) {
+      if (filters.actionType) {
+        logs = logs.filter(log => log.actionType === filters.actionType);
+      }
+      if (filters.entityType) {
+        logs = logs.filter(log => log.entityType === filters.entityType);
+      }
+      if (filters.userEmail) {
+        logs = logs.filter(log => log.userEmail.includes(filters.userEmail!));
+      }
+    }
+
+    logs.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+    const total = logs.length;
+    const limit = filters?.limit || 10;
+    const offset = filters?.offset || 0;
+    
+    logs = logs.slice(offset, offset + limit);
+
+    return { logs, total };
+  }
+
+  async getGameProviders(): Promise<GameProvider[]> {
+    return Array.from(this.gameProviders.values());
+  }
+
+  async getEndpoints(providerId?: number): Promise<Endpoint[]> {
+    const endpoints = Array.from(this.endpoints.values());
+    return providerId ? endpoints.filter(e => e.providerId === providerId) : endpoints;
+  }
+
+  async getCurrencies(): Promise<Currency[]> {
+    return Array.from(this.currencies.values());
+  }
+
+  async getContentTypes(): Promise<ContentType[]> {
+    return Array.from(this.contentTypes.values());
+  }
+
+  async getPlatforms(): Promise<Platform[]> {
+    return Array.from(this.platforms.values());
+  }
+
+  async getLaunchTypes(): Promise<LaunchType[]> {
+    return Array.from(this.launchTypes.values());
+  }
+
+  async getLanguages(): Promise<Language[]> {
+    return Array.from(this.languages.values());
+  }
+}
+
+export const storage = new MemStorage();
