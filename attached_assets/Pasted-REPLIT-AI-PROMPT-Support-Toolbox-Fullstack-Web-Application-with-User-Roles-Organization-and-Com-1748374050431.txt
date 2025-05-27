@@ -1,0 +1,311 @@
+REPLIT AI PROMPT: Support Toolbox - Fullstack Web Application with User Roles, Organization, and Comprehensive Auditing (React + Python Flask)
+
+Overall Goal:
+Recreate the functionality and user experience of a WPF "Games" desktop application form as a fullstack web application, enhanced with a robust user authentication, role-based access control system, comprehensive auditing of all significant database actions, and the ability for users to specify their organization during registration. The frontend will be built with React, and the backend API will be built with Python Flask, utilizing a single relational database (e.g., SQLite for development, PostgreSQL/MySQL for production) for all application data (users, games, accounts, and all lookup data). The application will handle form inputs, retrieve all dynamic data from the database, apply filtering logic based on user selections, authenticate with an external Identity Management System (STS) to obtain tokens for game/transaction API calls, and interact with external Game/Transaction APIs.
+
+User Roles and Permissions:
+
+Viewer: Can access the main "Games" form, use dropdowns, launch games, check balances, and copy URLs. Cannot add games/players, manage users, or view audit logs.
+Contributor: Can perform all Viewer actions PLUS add new games and add new players (accounts). Cannot manage users or view audit logs.
+Admin: Can perform all Contributor actions PLUS create new users, manage existing user roles, change any user's password, and delete users. Can also view the audit log.
+Auditor (New Role): Can view the audit log of all significant database actions. Cannot perform any other actions (including Viewer, Contributor, or Admin functionalities).
+I. Frontend (React):
+
+A. New User Management UI & Flow:
+
+Login Page:
+Create a dedicated, prominent login page as the initial view for unauthenticated users.
+Include input fields for email and password.
+A "Login" button to submit credentials to the backend.
+Links for "Register" and "Forgot Password" (though "Forgot Password" functionality won't be implemented in backend for this prompt's scope, the link can exist).
+Display clear error messages for invalid login attempts.
+Registration Page:
+A separate page for new user registration.
+Input fields for name, email, password, confirm password, and organization (a dropdown/select with options: "Spiral", "DFT", "Luanta", "Engage", "Kamala", "STech", "Other").
+Client-side validation for email format, password strength (e.g., minimum 8 characters, mix of upper/lower/number/symbol), password matching, and organization selection.
+A "Register" button to send user data to the backend.
+Redirect to the login page upon successful registration.
+Change Password Page/Modal:
+A form or modal accessible to logged-in users to change their own password.
+Requires current password, new password, and confirm new password.
+Client-side validation for new password strength and matching.
+Submit button to update password via backend API.
+"Add Game" Form (accessible to Contributor/Admin):
+A dedicated page or modal for adding new game entries.
+Input fields corresponding to GameName, GameCode, and Provider (as found in Games data).
+A "Submit" button to send data to the backend API.
+"Add Player" (Account) Form (accessible to Contributor/Admin):
+A dedicated page or modal for adding new player accounts.
+Input fields for all relevant columns for an account (e.g., AccountName, AccountAgent, AccountAgentClient, Currency, GameProviderID, AccountType, DC, MGPlayerID, RegisteredCasinoID, NetworkID, BaseUrl, PlayerID, AgentID).
+A "Submit" button to send the new account data to the backend.
+"Manage Users" UI (accessible to Admin):
+A dedicated page or section displaying a table of all registered users (columns: Name, Email, Organization, Role).
+Buttons/functionality within the table or next to each user entry for:
+Create New User: Opens a modal/form (similar to registration, but allows Admin to set the initial role and organization).
+Edit Role: A dropdown or button to change a user's role (Viewer, Contributor, Admin, Auditor).
+Change Password: A button to trigger a password reset for that specific user (Admin provides new password directly).
+Delete User: A button to remove a user from the system.
+Implement confirmation dialogs for sensitive actions like deleting a user.
+"View Audit Log" UI (accessible to Admin, Auditor):
+A dedicated page or section displaying a paginated table of all audit log entries.
+Columns: Timestamp, Action Type (e.g., CREATE, UPDATE, DELETE, LOGIN), Entity Type (e.g., User, Game, Account), Entity ID (if applicable), User Email (who performed the action), Details (brief description of changes or original/new values).
+Implement basic client-side filtering (e.g., by user email, action type, entity type) and pagination controls.
+Navigation:
+Implement a responsive navigation bar.
+Unauthenticated: Show "Login", "Register".
+Authenticated (any role): Show "Games", "Change Password", "Logout".
+Authenticated (Contributor/Admin): Additionally show "Add Game", "Add Player".
+Authenticated (Admin/Auditor): Additionally show "View Audit Log".
+Authenticated (Admin): Additionally show "Manage Users".
+Conditional Rendering/Access Control:
+Implement client-side logic to show/hide UI elements (buttons, forms, navigation links) based on the current user's authenticated status and role. This is for user experience; the backend will rigorously enforce actual security.
+Protect routes using React Router (or a simple switch-case based router) to redirect unauthorized users to the login page or an access denied page.
+B. Existing UI Layout & Styling (from previous prompt - no changes to core layout, just reiterating):
+
+Create a modern web UI that visually resembles the provided WPF XAML. Focus on a clean, modern design for a web environment while preserving the functional layout.
+Use CSS Grid and/or Flexbox for arranging components. The main layout should mimic the WPF Grid with Grid.RowDefinitions and Grid.ColumnDefinitions, organizing content into distinct sections (Header, Main Inputs, Hidden Inputs/Balances, Action Buttons).
+Replicate basic styling cues like bold text, font sizes (e.g., "Games" title font-size: 20px; font-weight: 900; font-style: italic;), margins (0 0 10 5 for columns, 0 5 0 0 for controls), and button foreground colors (CornflowerBlue, #FF8169EE).
+Include a background image by placing a placeholder Triangles.png in the public/ folder and referencing it (e.g., background-image: url(/Triangles.png);).
+Implement conditional rendering or CSS display: none to control the visibility of elements dynamically.
+C. Components and State Management (Existing + Updates):
+
+Root Component: A central React component (e.g., App.js or GamesForm.js) that manages the overall state and renders sub-components.
+State Variables: Manage the selected values for each dropdown, input values for text fields, visibility states of elements, loading indicators, display messages/errors, and critically, user authentication status (logged in/out, user ID, user email, user role, user organization, JWT token).
+Input Fields (Controlled Components):
+dataCenterToggle: A checkbox that acts as a toggle. When checked, its value is "JPP2"; when unchecked, "TNG".
+comboxGame: A text input with a dropdown for suggestions (can be implemented using a combination of input and a datalist, or a third-party React select/combobox library). Displays GameName, internal value should be GameCode. Should allow direct text input when no suggestion is selected.
+textBox_GameCode: A read-only text input. Its value should be updated automatically based on comboxGame's selected GameCode or directly entered text.
+comboxAccount: A text input with a dropdown for suggestions (similar to comboxGame). Displays AccountName.
+comboxCurrency: A standard select dropdown. Displays ISOCode.
+comboxProvider: A standard select dropdown. Displays GameProviderName, internal value should be GameProviderCode.
+comboxEndPoint: A standard select dropdown. Displays EndpointDesc, internal value should be EndPointID.
+comboxContentType: A standard select dropdown. Displays ContentTypeName.
+comboxPlatform: A standard select dropdown. Displays GamePlatformName, internal value should be GamePlatformCode.
+comboxLaunchType: A standard select dropdown. Displays LaunchTypeName, internal value should be LaunchTypeCode.
+comboxLanguage: A standard select dropdown. Displays LanguageName, internal value should be LanguageCode.
+textBox_Agent, textBox_ClientID, textBox_ClientSecret: Text inputs. These should be hidden by default.
+Action Buttons: All existing action buttons as described in the previous prompt ("Open In Browser", "Copy To Clipboard", "Deposit", "Withdrawal", "Playcheck", "Playcheck Copy", "Check Balance"). These buttons' click handlers will now need to ensure the user is authenticated and has the necessary role for the action.
+Display Elements: All existing display elements as described in the previous prompt (loading spinner, product balance labels, message/error display area).
+D. Dynamic UI Logic (Existing + Updates):
+
+Initial Data Load: On component mount, fetch data for all initial dropdowns from the Python backend (which now sources all data from the database).
+Dropdown Change Logic: All existing dropdown change logic for cascading updates and visibility (as described in the previous prompt) remains the same.
+dataCenterToggle Effect: When the toggle changes, trigger updates for comboxProvider and comboxEndPoint options by refetching filtered data from the backend.
+comboxProvider Change (comboxProvider_SelectionChanged logic):
+Update comboxEndPoint options by fetching filtered data from the backend (passing selected Provider and Data Center).
+Update comboxGame options by fetching filtered data from the backend (passing selected Provider).
+Visibility Logic:
+If comboxProvider.SelectedValue (GameProviderCode) is "All": Hide comboxEndPoint, labelEndPoint, comboxGame, textBox_GameCode, labelGame. Disable buttonCopyToClipboard.
+If comboxProvider.SelectedValue is "SMG" or "UPG": Show comboxEndPoint, labelEndPoint, comboxGame, textBox_GameCode, labelGame. Enable buttonCopyToClipboard.
+Otherwise (any other provider): Hide comboxEndPoint, labelEndPoint. Show comboxGame, textBox_GameCode, labelGame. Enable buttonCopyToClipboard.
+comboxEndPoint Change (comboxEndPoint_SelectionChanged logic):
+Update comboxCurrency options by fetching filtered data from the backend (passing selected Endpoint and Provider).
+comboxCurrency Change (comboxCurrency_SelectionChanged logic):
+Update comboxAccount options by fetching filtered data from the backend (passing selected Currency, Provider, Endpoint, and Data Center).
+If textBox_Agent (and related fields) are visible, hide them.
+ComboBoxAccount_SelectionChanged logic:
+When an account is selected and the dropdown's focus is lost (simulating IsDropDownOpen and IsKeyboardFocusWithin being false), show textBox_Agent, textBox_ClientID, textBox_ClientSecret.
+When the account input gains focus or the dropdown opens, hide textBox_Agent, textBox_ClientID, textBox_ClientSecret.
+Clear the content of all product balance labels (label_ProductX, label_BalanceX) and hide them.
+ComboxContentType_SelectionChanged logic:
+If comboxContentType.SelectedValue (ContentTypeName) is NOT "Game": Hide labelGame, comboxGame, labelProvider, comboxProvider, textBox_GameCode.
+Otherwise: Show all these fields.
+ComboBoxGame_TextChanged logic: The value of textBox_GameCode should mirror the current text/selected value of comboxGame.
+Authentication Gates: Implement logic to prevent unauthenticated users from accessing protected routes or performing actions. Display a message or redirect to login.
+E. API Interaction Logic (React calling Python Backend - Existing + New Endpoints):
+
+Use a library like axios for HTTP requests.
+Authentication Headers: All requests to protected backend API endpoints (including existing ones like generate-game-url, player-balances, transactions, generate-playcheck-url) must now include an Authorization: Bearer <JWT_token> header, obtained from the login process.
+New Authentication Endpoints:
+POST /api/register: Send name, email, password, organization. Handle success/failure messages.
+POST /api/login: Send email, password. On success, receive JWT. Store JWT in browser's local storage or a secure state management solution. Update global authentication state. Redirect to main "Games" form.
+POST /api/change-password: Send current_password, new_password. Authenticated route. Handle success/failure.
+New User Management Endpoints (Admin only):
+GET /api/users: Fetch list of all users. Display in "Manage Users" UI.
+POST /api/users: Send name, email, password, role, organization. Used by Admin to create new users.
+PUT /api/users/<user_id>/role: Send new_role. Update user role.
+PUT /api/users/<user_id>/password: Send new_password. Update user password.
+DELETE /api/users/<user_id>: Delete user.
+New Content Management Endpoints (Contributor/Admin only):
+POST /api/games: Send new game data (GameName, GameCode, Provider).
+POST /api/accounts: Send new player account data (all relevant account columns).
+New Audit Log Endpoints (Admin/Auditor only):
+GET /api/audit-log: Fetch a paginated and filterable list of audit log entries. Support query parameters for filtering (e.g., user_id, action_type, entity_type).
+Existing API Endpoints (Now Protected and DB-driven):
+POST /api/generate-game-url (Pass player_id, game_code, provider_code, content_type, lang, platform, launch_type, dc, agent, client_id, client_secret in JSON body).
+GET /api/player-balances (Pass player_id, dc, agent, client_id, client_secret as query parameters).
+POST /api/generate-playcheck-url (Pass player_id, dc, provider_code, lang, bet_id, agent, client_id, client_secret in JSON body).
+POST /api/transactions (Pass player_id, dc, provider_code, amount, transaction_type in JSON body).
+All /api/init-* and /api/update-* endpoints for dropdown data. These will now fetch directly from the database.
+Error Handling & User Feedback: All existing error handling and user feedback mechanisms remain the same. The backend will now also return specific errors for authentication/authorization failures (e.g., 401 Unauthorized, 403 Forbidden), which should be handled gracefully on the frontend.
+II. Backend (Python Flask):
+
+A. Project Setup:
+
+Initialize a Flask project.
+Install necessary packages: Flask, python-dotenv, requests, pandas (for initial CSV import only), flask-cors, Flask-SQLAlchemy (for database interaction), Werkzeug.security (for password hashing), PyJWT (for JWT creation/decoding).
+Create a .env file to store sensitive configurations and URLs. All existing environment variables remain. Add a SECRET_KEY (a strong, random string for JWT signing, e.g., generated with os.urandom(24)) and DATABASE_URL (e.g., sqlite:///site.db for a local SQLite file).
+The data/SpinCube/ directory and its CSVs will only be used for a one-time initial data import script. They will not be used for live application data.
+Implement CORS (Cross-Origin Resource Sharing) using flask-cors.
+Database Setup:
+Configure Flask-SQLAlchemy to connect to the specified DATABASE_URL.
+Define SQLAlchemy models for:
+User: id (Integer, primary key), name (String), email (String, unique, not null), password_hash (String, not null), role (String, e.g., 'viewer', 'contributor', 'admin', 'auditor', default='viewer'), organization (String, not null).
+ORGANIZATIONS constant: Define a Python list of allowed organizations (e.g., ['Spiral', 'DFT', 'Luanta', 'Engage', 'Kamala', 'STech', 'Other']).
+AuditLog (New Model): id (Integer, primary key), timestamp (DateTime, default=now), user_id (Integer, ForeignKey('user.id'), nullable=True), user_email (String, nullable=True), action_type (String, e.g., 'CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'EXTERNAL_API_CALL', not null), entity_type (String, e.g., 'User', 'Game', 'Account', 'Session', 'BalanceCheck', 'Transaction', not null), entity_id (Integer, nullable=True), details (Text, JSON string or descriptive text about the change).
+All previously CSV-based data are now SQLAlchemy models:
+Game: id (Integer, primary key), GameName (String, not null), GameCode (String, unique, not null), Provider (String, not null).
+Account: id (Integer, primary key), AccountName (String, not null), AccountAgent (String), AccountAgentClient (String), Currency (String), GameProviderID (Integer), AccountType (String), DC (String), MGPlayerID (String), RegisteredCasinoID (String), NetworkID (String), BaseUrl (String), PlayerID (String), AgentID (String).
+ProviderModel (to avoid conflict with Provider column in Game): id (Integer, primary key), GameProviderName (String, not null), GameProviderCode (String, unique, not null).
+ProviderEndPoint: id (Integer, primary key), ProviderCode (String, not null), EndPointID (String, not null), EndpointDesc (String, not null), DataCenter (String, not null).
+Language: id (Integer, primary key), LanguageName (String, not null), LanguageCode (String, unique, not null).
+LaunchType: id (Integer, primary key), LaunchTypeName (String, not null), LaunchTypeCode (String, unique, not null).
+GamePlatform: id (Integer, primary key), GamePlatformName (String, not null), GamePlatformCode (String, unique, not null).
+ContentType: id (Integer, primary key), ContentTypeName (String, unique, not null).
+Currency: id (Integer, primary key), ISOCode (String, unique, not null), CurrencyName (String, not null).
+Include a Flask CLI command (e.g., flask init-db) or a separate Python script for initial setup:
+This script will call db.create_all() to create all defined tables.
+It will then read each CSV file (Provider.csv, Games.csv, Accounts.csv, Languages.csv, etc.) using Pandas.
+For each row in each CSV, it will create an instance of the corresponding SQLAlchemy model and add it to the database session, then commit. Ensure proper mapping of CSV columns to model attributes.
+It will populate a default admin user with a known password (e.g., email: admin@example.com, password: adminpass, role: admin, organization: Spiral) and optionally an auditor user (email: auditor@example.com, password: auditpass, role: auditor, organization: DFT).
+B. Core Helper Functions:
+
+get_api_token(player_id, dc, client_name=None, client_secret=None): (Existing logic remains unchanged).
+get_api_url(dc): (Existing logic remains unchanged).
+audit_action(action_type, entity_type, entity_id=None, details=None) (New Helper):
+A function that logs an action to the AuditLog table.
+It should automatically retrieve user_id and user_email from g.current_user (set by @auth_required) if an authenticated user initiated the action. If the action is unauthenticated (e.g., login failure), user_id and user_email can be None or 'anonymous'.
+details should be a JSON-serializable dictionary or a descriptive string, capturing relevant context (e.g., for an 'UPDATE', the old and new values; for a 'LOGIN', the IP address).
+C. Authentication and Authorization Logic:
+
+Password Hashing: Use generate_password_hash and check_password_hash from Werkzeug.security for secure password storage and verification.
+JWT Handling:
+Implement functions to encode and decode JWTs using PyJWT and the SECRET_KEY.
+JWT payload should include user_id, email, role, and organization.
+Authentication Decorator (@auth_required): A Flask decorator that:
+Extracts the JWT from the Authorization: Bearer <token> header.
+Decodes and validates the JWT using the SECRET_KEY.
+If valid, retrieves the User object from the database using user_id from JWT and sets g.current_user to this object.
+Returns 401 Unauthorized if token is missing, invalid, or expired, or user not found.
+Authorization Decorator (@role_required(roles)): A Flask decorator that:
+Ensures @auth_required has run first.
+Checks g.current_user.role against the roles (a single string role or a list of roles) passed to the decorator.
+Returns 403 Forbidden if the user's role is insufficient.
+D. Backend Endpoints (Flask Routes):
+
+Authentication & User Management:
+
+POST /api/register:
+Receives name, email, password, organization.
+Validates input (e.g., email format, uniqueness, password strength, organization against ORGANIZATIONS list).
+Hashes password and saves new user to the database with default 'viewer' role.
+Calls audit_action('CREATE', 'User', entity_id=new_user.id, details={'email': new_user.email, 'role': new_user.role, 'organization': new_user.organization}).
+Returns 201 Created on success.
+POST /api/login:
+Receives email, password.
+Authenticates user against database.
+If successful, generates a JWT (including organization in payload) and returns it.
+Calls audit_action('LOGIN', 'User', entity_id=user.id, details={'email': user.email, 'status': 'success'}).
+Returns 401 Unauthorized on failure. Calls audit_action('LOGIN', 'User', details={'email': email_attempted, 'status': 'failure', 'reason': 'Invalid credentials'}).
+POST /api/change-password (@auth_required):
+Receives current_password, new_password.
+Verifies current_password against g.current_user's hashed password.
+Updates g.current_user's password hash in the database.
+Calls audit_action('UPDATE', 'User', entity_id=user.id, details={'field': 'password', 'email': user.email}).
+GET /api/users/me (@auth_required):
+Returns details of the currently authenticated user (excluding password hash).
+GET /api/users (@role_required('admin')):
+Returns a list of all users from the database (excluding password hashes).
+POST /api/users (@role_required('admin')):
+Receives name, email, password, role, organization.
+Validates input, hashes password, saves new user to database.
+Calls audit_action('CREATE', 'User', entity_id=new_user.id, details={'email': new_user.email, 'role': new_user.role, 'organization': new_user.organization, 'created_by': g.current_user.email}).
+PUT /api/users/<user_id>/role (@role_required('admin')):
+Receives new_role. Updates the specified user's role in the database.
+Calls audit_action('UPDATE', 'User', entity_id=user.id, details={'field': 'role', 'old_value': old_role, 'new_value': new_role, 'modified_by': g.current_user.email}).
+PUT /api/users/<user_id>/password (@role_required('admin')):
+Receives new_password. Updates the specified user's password hash in the database.
+Calls audit_action('UPDATE', 'User', entity_id=user.id, details={'field': 'password', 'reset_by': g.current_user.email, 'target_email': user.email}).
+DELETE /api/users/<user_id> (@role_required('admin')):
+Deletes the specified user from the database.
+Calls audit_action('DELETE', 'User', entity_id=user_id, details={'email': deleted_user_email, 'deleted_by': g.current_user.email}).
+Content Management (Now DB-driven):
+
+POST /api/games (@role_required('contributor')):
+Receives GameName, GameCode, Provider.
+Saves this data to the Game database table.
+Calls audit_action('CREATE', 'Game', entity_id=new_game.id, details={'GameName': new_game.GameName, 'GameCode': new_game.GameCode, 'created_by': g.current_user.email}).
+Returns success.
+POST /api/accounts (@role_required('contributor')):
+Receives all relevant Account details.
+Saves this data to the Account database table.
+Calls audit_action('CREATE', 'Account', entity_id=new_account.id, details={'AccountName': new_account.AccountName, 'PlayerID': new_account.PlayerID, 'created_by': g.current_user.email}).
+Returns success.
+Audit Log:
+
+GET /api/audit-log (@role_required(['admin', 'auditor'])):
+Fetches audit log entries from the AuditLog database table.
+Implement pagination and optional filtering based on query parameters (e.g., user_id, action_type, entity_type, start_date, end_date).
+Returns a list of audit log records.
+Data Loading & Filtering (All now DB-driven):
+
+All /api/init-* and /api/update-* endpoints:
+Example: GET /api/init-providers should query ProviderModel.query.all().
+Example: GET /api/update-games?provider_code=X should query Game.query.filter_by(Provider=provider_code).all().
+These should all be protected by @auth_required.
+External Interaction Endpoints (Existing logic remains, now protected and with optional auditing):
+
+POST /api/generate-game-url (@auth_required):
+... (Existing logic) ...
+Consider calling audit_action('EXTERNAL_API_CALL', 'GameSession', details={'player_id': player_id, 'game_code': game_code}).
+GET /api/player-balances (@auth_required):
+... (Existing logic) ...
+Consider calling audit_action('EXTERNAL_API_CALL', 'BalanceCheck', details={'player_id': player_id}).
+POST /api/generate-playcheck-url (@auth_required):
+... (Existing logic) ...
+Consider calling audit_action('EXTERNAL_API_CALL', 'Playcheck', details={'player_id': player_id, 'bet_id': bet_id}).
+POST /api/transactions (@auth_required):
+... (Existing logic) ...
+Consider calling audit_action('EXTERNAL_API_CALL', 'Transaction', details={'type': transaction_type, 'amount': amount, 'provider': provider_code}).
+III. Data Models (Python Classes and Database Schema):
+
+Database Models (using SQLAlchemy):
+User: id, name, email, password_hash, role, organization.
+AuditLog: id, timestamp, user_id, user_email, action_type, entity_type, entity_id, details.
+Game: id, GameName, GameCode, Provider.
+Account: id, AccountName, AccountAgent, AccountAgentClient, Currency, GameProviderID, AccountType, DC, MGPlayerID, RegisteredCasinoID, NetworkID, BaseUrl, PlayerID, AgentID.
+ProviderModel: id, GameProviderName, GameProviderCode.
+ProviderEndPoint: id, ProviderCode, EndPointID, EndpointDesc, DataCenter.
+Language: id, LanguageName, LanguageCode.
+LaunchType: id, LaunchTypeName, LaunchTypeCode.
+GamePlatform: id, GamePlatformName, GamePlatformCode.
+ContentType: id, ContentTypeName.
+Currency: id, ISOCode, CurrencyName.
+IV. Environment and Tools (Replit Configuration):
+
+Recommended Repl Type: "React" (provides a dual Node.js and Python environment).
+Folder Structure:
+Standard React frontend structure in src/.
+Python Flask backend files in the root directory (e.g., app.py).
+data/SpinCube/ directory in the root for initial CSV data (used once for import).
+requirements.txt (Python dependencies):
+Flask
+requests
+python-dotenv
+pandas # For initial CSV import script only
+flask-cors
+Flask-SQLAlchemy
+Werkzeug # For password hashing
+PyJWT # For JWT handling
+package.json (Node.js/React dependencies): Standard create-react-app dependencies, plus axios, react-router-dom.
+Procfile: Configured to run both npm start (for React) and python app.py (for Flask) concurrently.
+Replit Secrets: All external API URLs, STS client configurations (as a JSON string), SECRET_KEY, and DATABASE_URL.
+V. Instructions for User:
+
+Project Creation: Create a new "React" Repl.
+File Setup: Create and populate Procfile, requirements.txt, app.py, and modify src/App.js, public/index.html as per detailed instructions.
+Data Initialization: Create data/SpinCube/ directory and manually place all required CSV files for initial database import.
+Secrets Configuration: Set up all necessary environment variables in Replit's "Secrets" tab.
+Database Build: Run flask init-db in the Replit shell to set up the database and import data. This will create default admin and auditor users with their respective organizations.
+Run: Click the "Run" button to start the application.
+Testing: Log in with default users, register new users (specifying organization), and test all functionalities, roles, and the audit log. Verify that actions and user data (including organization) are correctly recorded in the audit log.
