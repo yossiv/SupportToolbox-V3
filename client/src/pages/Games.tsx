@@ -9,10 +9,15 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ExternalLink, Copy, Plus, Minus, Play, Scale3d, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/components/AuthProvider";
+import { DebugConsole } from "@/components/DebugConsole";
+import { debugFetch } from "@/lib/debugConsole";
 
 export default function Games() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [dataCenterToggle, setDataCenterToggle] = useState(false);
+  const [debugConsoleVisible, setDebugConsoleVisible] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState("");
   const [selectedEndpoint, setSelectedEndpoint] = useState("");
   const [selectedGame, setSelectedGame] = useState("");
@@ -130,16 +135,25 @@ export default function Games() {
     }
 
     try {
-      const response = await fetch("/api/generate-game-url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          gameCode,
-          account: selectedAccount,
-          language: selectedLanguage,
-        }),
-      });
+      const requestBody = {
+        gameCode,
+        account: selectedAccount,
+        language: selectedLanguage,
+      };
+
+      const response = user?.role === "admin" 
+        ? await debugFetch("/api/generate-game-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(requestBody),
+          }, "Open Game in Browser")
+        : await fetch("/api/generate-game-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(requestBody),
+          });
 
       const data = await response.json();
       window.open(data.url, "_blank");

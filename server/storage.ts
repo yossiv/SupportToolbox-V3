@@ -22,6 +22,9 @@ export interface IStorage {
   getAllGames(): Promise<Game[]>;
   createGame(game: InsertGame): Promise<Game>;
   getGamesByProvider(provider: string): Promise<Game[]>;
+  getGame(id: number): Promise<Game | undefined>;
+  updateGame(id: number, data: Partial<Game>): Promise<Game | undefined>;
+  deleteGame(id: number): Promise<boolean>;
 
   // Account operations
   getAllAccounts(): Promise<Account[]>;
@@ -32,6 +35,9 @@ export interface IStorage {
     endpoint?: string;
     dc?: string;
   }): Promise<Account[]>;
+  getAccount(id: number): Promise<Account | undefined>;
+  updateAccount(id: number, data: Partial<Account>): Promise<Account | undefined>;
+  deleteAccount(id: number): Promise<boolean>;
 
   // Audit operations
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
@@ -45,12 +51,46 @@ export interface IStorage {
 
   // Reference data
   getGameProviders(): Promise<GameProvider[]>;
+  getGameProvider(id: number): Promise<GameProvider | undefined>;
+  createGameProvider(data: Omit<GameProvider, 'id'>): Promise<GameProvider>;
+  updateGameProvider(id: number, data: Partial<GameProvider>): Promise<GameProvider | undefined>;
+  deleteGameProvider(id: number): Promise<boolean>;
+  
   getEndpoints(providerId?: number): Promise<Endpoint[]>;
+  getEndpoint(id: number): Promise<Endpoint | undefined>;
+  createEndpoint(data: Omit<Endpoint, 'id'>): Promise<Endpoint>;
+  updateEndpoint(id: number, data: Partial<Endpoint>): Promise<Endpoint | undefined>;
+  deleteEndpoint(id: number): Promise<boolean>;
+  
   getCurrencies(): Promise<Currency[]>;
+  getCurrency(id: number): Promise<Currency | undefined>;
+  createCurrency(data: Omit<Currency, 'id'>): Promise<Currency>;
+  updateCurrency(id: number, data: Partial<Currency>): Promise<Currency | undefined>;
+  deleteCurrency(id: number): Promise<boolean>;
+  
   getContentTypes(): Promise<ContentType[]>;
+  getContentType(id: number): Promise<ContentType | undefined>;
+  createContentType(data: Omit<ContentType, 'id'>): Promise<ContentType>;
+  updateContentType(id: number, data: Partial<ContentType>): Promise<ContentType | undefined>;
+  deleteContentType(id: number): Promise<boolean>;
+  
   getPlatforms(): Promise<Platform[]>;
+  getPlatform(id: number): Promise<Platform | undefined>;
+  createPlatform(data: Omit<Platform, 'id'>): Promise<Platform>;
+  updatePlatform(id: number, data: Partial<Platform>): Promise<Platform | undefined>;
+  deletePlatform(id: number): Promise<boolean>;
+  
   getLaunchTypes(): Promise<LaunchType[]>;
+  getLaunchType(id: number): Promise<LaunchType | undefined>;
+  createLaunchType(data: Omit<LaunchType, 'id'>): Promise<LaunchType>;
+  updateLaunchType(id: number, data: Partial<LaunchType>): Promise<LaunchType | undefined>;
+  deleteLaunchType(id: number): Promise<boolean>;
+  
   getLanguages(): Promise<Language[]>;
+  getLanguage(id: number): Promise<Language | undefined>;
+  createLanguage(data: Omit<Language, 'id'>): Promise<Language>;
+  updateLanguage(id: number, data: Partial<Language>): Promise<Language | undefined>;
+  deleteLanguage(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {

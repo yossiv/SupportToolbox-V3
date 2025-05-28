@@ -15,6 +15,7 @@ import AddGame from "@/pages/AddGame";
 import AddPlayer from "@/pages/AddPlayer";
 import ManageUsers from "@/pages/ManageUsers";
 import AuditLog from "@/pages/AuditLog";
+import DataManagement from "@/pages/DataManagement";
 import NotFound from "@/pages/not-found";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 
@@ -104,6 +105,12 @@ function Router() {
         <Route path="/audit-log">
           <ProtectedRoute requiredRoles={["admin", "auditor"]}>
             <AuditLog />
+          </ProtectedRoute>
+        </Route>
+        
+        <Route path="/data-management">
+          <ProtectedRoute requiredRoles={["admin"]}>
+            <DataManagement />
           </ProtectedRoute>
         </Route>
         
