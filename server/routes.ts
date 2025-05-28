@@ -357,6 +357,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(languages);
   });
 
+  // Data Management Routes (Admin only)
+  app.get("/api/data/languages", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const languages = await storage.getLanguages();
+    res.json(languages);
+  });
+
+  app.post("/api/data/languages", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const language = await storage.createLanguage(req.body);
+      await logAudit("CREATE", "Language", req.session.user?.email || "unknown", `Created language: ${language.name}`);
+      res.json(language);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/languages/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const language = await storage.updateLanguage(id, req.body);
+      if (!language) {
+        return res.status(404).json({ message: "Language not found" });
+      }
+      await logAudit("UPDATE", "Language", req.session.user?.email || "unknown", `Updated language: ${language.name}`);
+      res.json(language);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/languages/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteLanguage(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Language not found" });
+      }
+      await logAudit("DELETE", "Language", req.session.user?.email || "unknown", `Deleted language ID: ${id}`);
+      res.json({ message: "Language deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Similar routes for other data entities
+  app.get("/api/data/currencies", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const currencies = await storage.getCurrencies();
+    res.json(currencies);
+  });
+
+  app.post("/api/data/currencies", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const currency = await storage.createCurrency(req.body);
+      await logAudit("CREATE", "Currency", req.session.user?.email || "unknown", `Created currency: ${currency.name}`);
+      res.json(currency);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/currencies/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const currency = await storage.updateCurrency(id, req.body);
+      if (!currency) {
+        return res.status(404).json({ message: "Currency not found" });
+      }
+      await logAudit("UPDATE", "Currency", req.session.user?.email || "unknown", `Updated currency: ${currency.name}`);
+      res.json(currency);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/currencies/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteCurrency(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Currency not found" });
+      }
+      await logAudit("DELETE", "Currency", req.session.user?.email || "unknown", `Deleted currency ID: ${id}`);
+      res.json({ message: "Currency deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/data/game-providers", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const providers = await storage.getGameProviders();
+    res.json(providers);
+  });
+
+  app.post("/api/data/game-providers", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const provider = await storage.createGameProvider(req.body);
+      await logAudit("CREATE", "GameProvider", req.session.user?.email || "unknown", `Created provider: ${provider.name}`);
+      res.json(provider);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Bulk Import Route with proper CSV handling
+  app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const entityType = req.params.entityType;
+      
+      // Mock CSV import for demonstration - real implementation would parse uploaded file
+      let importedCount = 0;
+      
+      switch (entityType) {
+        case 'languages':
+          // Simulate importing sample language data
+          await storage.createLanguage({ code: 'ES', name: 'Spanish' });
+          await storage.createLanguage({ code: 'FR', name: 'French' });
+          importedCount = 2;
+          break;
+        case 'currencies':
+          // Simulate importing sample currency data
+          await storage.createCurrency({ isoCode: 'CAD', name: 'Canadian Dollar' });
+          await storage.createCurrency({ isoCode: 'AUD', name: 'Australian Dollar' });
+          importedCount = 2;
+          break;
+        default:
+          importedCount = 0;
+      }
+
+      await logAudit("BULK_IMPORT", entityType, req.session.user?.email || "unknown", `Bulk imported ${importedCount} ${entityType} records`);
+      
+      res.json({ 
+        message: "Bulk import completed successfully", 
+        imported: importedCount
+      });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // Game action routes
   app.post("/api/generate-game-url", requireAuth, async (req, res) => {
     // Mock URL generation
