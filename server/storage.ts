@@ -384,6 +384,199 @@ export class MemStorage implements IStorage {
   async getLanguages(): Promise<Language[]> {
     return Array.from(this.languages.values());
   }
+
+  async getGameProvider(id: number): Promise<GameProvider | undefined> {
+    return this.gameProviders.get(id);
+  }
+
+  async createGameProvider(data: Omit<GameProvider, 'id'>): Promise<GameProvider> {
+    const id = this.currentId++;
+    const provider: GameProvider = { ...data, id };
+    this.gameProviders.set(id, provider);
+    return provider;
+  }
+
+  async updateGameProvider(id: number, data: Partial<GameProvider>): Promise<GameProvider | undefined> {
+    const provider = this.gameProviders.get(id);
+    if (!provider) return undefined;
+    const updated = { ...provider, ...data };
+    this.gameProviders.set(id, updated);
+    return updated;
+  }
+
+  async deleteGameProvider(id: number): Promise<boolean> {
+    return this.gameProviders.delete(id);
+  }
+
+  async getEndpoint(id: number): Promise<Endpoint | undefined> {
+    return this.endpoints.get(id);
+  }
+
+  async createEndpoint(data: Omit<Endpoint, 'id'>): Promise<Endpoint> {
+    const id = this.currentId++;
+    const endpoint: Endpoint = { ...data, id };
+    this.endpoints.set(id, endpoint);
+    return endpoint;
+  }
+
+  async updateEndpoint(id: number, data: Partial<Endpoint>): Promise<Endpoint | undefined> {
+    const endpoint = this.endpoints.get(id);
+    if (!endpoint) return undefined;
+    const updated = { ...endpoint, ...data };
+    this.endpoints.set(id, updated);
+    return updated;
+  }
+
+  async deleteEndpoint(id: number): Promise<boolean> {
+    return this.endpoints.delete(id);
+  }
+
+  async getCurrency(id: number): Promise<Currency | undefined> {
+    return this.currencies.get(id);
+  }
+
+  async createCurrency(data: Omit<Currency, 'id'>): Promise<Currency> {
+    const id = this.currentId++;
+    const currency: Currency = { ...data, id };
+    this.currencies.set(id, currency);
+    return currency;
+  }
+
+  async updateCurrency(id: number, data: Partial<Currency>): Promise<Currency | undefined> {
+    const currency = this.currencies.get(id);
+    if (!currency) return undefined;
+    const updated = { ...currency, ...data };
+    this.currencies.set(id, updated);
+    return updated;
+  }
+
+  async deleteCurrency(id: number): Promise<boolean> {
+    return this.currencies.delete(id);
+  }
+
+  async getContentType(id: number): Promise<ContentType | undefined> {
+    return this.contentTypes.get(id);
+  }
+
+  async createContentType(data: Omit<ContentType, 'id'>): Promise<ContentType> {
+    const id = this.currentId++;
+    const contentType: ContentType = { ...data, id };
+    this.contentTypes.set(id, contentType);
+    return contentType;
+  }
+
+  async updateContentType(id: number, data: Partial<ContentType>): Promise<ContentType | undefined> {
+    const contentType = this.contentTypes.get(id);
+    if (!contentType) return undefined;
+    const updated = { ...contentType, ...data };
+    this.contentTypes.set(id, updated);
+    return updated;
+  }
+
+  async deleteContentType(id: number): Promise<boolean> {
+    return this.contentTypes.delete(id);
+  }
+
+  async getPlatform(id: number): Promise<Platform | undefined> {
+    return this.platforms.get(id);
+  }
+
+  async createPlatform(data: Omit<Platform, 'id'>): Promise<Platform> {
+    const id = this.currentId++;
+    const platform: Platform = { ...data, id };
+    this.platforms.set(id, platform);
+    return platform;
+  }
+
+  async updatePlatform(id: number, data: Partial<Platform>): Promise<Platform | undefined> {
+    const platform = this.platforms.get(id);
+    if (!platform) return undefined;
+    const updated = { ...platform, ...data };
+    this.platforms.set(id, updated);
+    return updated;
+  }
+
+  async deletePlatform(id: number): Promise<boolean> {
+    return this.platforms.delete(id);
+  }
+
+  async getLaunchType(id: number): Promise<LaunchType | undefined> {
+    return this.launchTypes.get(id);
+  }
+
+  async createLaunchType(data: Omit<LaunchType, 'id'>): Promise<LaunchType> {
+    const id = this.currentId++;
+    const launchType: LaunchType = { ...data, id };
+    this.launchTypes.set(id, launchType);
+    return launchType;
+  }
+
+  async updateLaunchType(id: number, data: Partial<LaunchType>): Promise<LaunchType | undefined> {
+    const launchType = this.launchTypes.get(id);
+    if (!launchType) return undefined;
+    const updated = { ...launchType, ...data };
+    this.launchTypes.set(id, updated);
+    return updated;
+  }
+
+  async deleteLaunchType(id: number): Promise<boolean> {
+    return this.launchTypes.delete(id);
+  }
+
+  async getLanguage(id: number): Promise<Language | undefined> {
+    return this.languages.get(id);
+  }
+
+  async createLanguage(data: Omit<Language, 'id'>): Promise<Language> {
+    const id = this.currentId++;
+    const language: Language = { ...data, id };
+    this.languages.set(id, language);
+    return language;
+  }
+
+  async updateLanguage(id: number, data: Partial<Language>): Promise<Language | undefined> {
+    const language = this.languages.get(id);
+    if (!language) return undefined;
+    const updated = { ...language, ...data };
+    this.languages.set(id, updated);
+    return updated;
+  }
+
+  async deleteLanguage(id: number): Promise<boolean> {
+    return this.languages.delete(id);
+  }
+
+  async getGame(id: number): Promise<Game | undefined> {
+    return this.games.get(id);
+  }
+
+  async updateGame(id: number, data: Partial<Game>): Promise<Game | undefined> {
+    const game = this.games.get(id);
+    if (!game) return undefined;
+    const updated = { ...game, ...data };
+    this.games.set(id, updated);
+    return updated;
+  }
+
+  async deleteGame(id: number): Promise<boolean> {
+    return this.games.delete(id);
+  }
+
+  async getAccount(id: number): Promise<Account | undefined> {
+    return this.accounts.get(id);
+  }
+
+  async updateAccount(id: number, data: Partial<Account>): Promise<Account | undefined> {
+    const account = this.accounts.get(id);
+    if (!account) return undefined;
+    const updated = { ...account, ...data };
+    this.accounts.set(id, updated);
+    return updated;
+  }
+
+  async deleteAccount(id: number): Promise<boolean> {
+    return this.accounts.delete(id);
+  }
 }
 
 export const storage = new MemStorage();
