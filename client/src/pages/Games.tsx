@@ -25,7 +25,7 @@ export default function Games() {
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [selectedContentType, setSelectedContentType] = useState("Game");
   const [selectedPlatform, setSelectedPlatform] = useState("");
-  const [selectedLaunchType, setSelectedLaunchType] = useState("");
+  // Launch type field removed per user request
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [gameCode, setGameCode] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
@@ -36,6 +36,7 @@ export default function Games() {
   });
   const [balances, setBalances] = useState<any[]>([]);
   const [statusMessage, setStatusMessage] = useState("Ready to process requests");
+  const [apiCallLog, setApiCallLog] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // Fetch reference data
@@ -60,9 +61,7 @@ export default function Games() {
     queryKey: ["/api/platforms"],
   });
 
-  const { data: launchTypes } = useQuery({
-    queryKey: ["/api/launch-types"],
-  });
+  // Launch types query removed per user request
 
   const { data: languages } = useQuery({
     queryKey: ["/api/languages"],
@@ -141,6 +140,8 @@ export default function Games() {
         language: selectedLanguage,
       };
 
+      setApiCallLog(`Making API call: POST /api/generate-game-url with ${JSON.stringify(requestBody)}`);
+      
       const response = user?.role === "admin" 
         ? await debugFetch("/api/generate-game-url", {
             method: "POST",
@@ -156,6 +157,7 @@ export default function Games() {
           });
 
       const data = await response.json();
+      setApiCallLog(`API Response: ${JSON.stringify(data)} | Opening URL: ${data.url}`);
       window.open(data.url, "_blank");
       setStatusMessage("Game URL opened in new window");
     } catch (error) {
@@ -371,21 +373,7 @@ export default function Games() {
                 </Select>
               </div>
 
-              <div>
-                <Label className="block text-sm font-medium text-slate-700 mb-2">Launch Type</Label>
-                <Select value={selectedLaunchType} onValueChange={setSelectedLaunchType}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Launch Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {launchTypes?.map((lt: any) => (
-                      <SelectItem key={lt.id} value={lt.code}>
-                        {lt.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* Launch Type field removed per user request */}
 
               <div>
                 <Label className="block text-sm font-medium text-slate-700 mb-2">Language</Label>
