@@ -23,7 +23,7 @@ export default function Games() {
   const [selectedGame, setSelectedGame] = useState("");
   const [selectedAccount, setSelectedAccount] = useState("");
   const [selectedCurrency, setSelectedCurrency] = useState("");
-  const [selectedContentType, setSelectedContentType] = useState("");
+  const [selectedContentType, setSelectedContentType] = useState("Game");
   const [selectedPlatform, setSelectedPlatform] = useState("");
   const [selectedLaunchType, setSelectedLaunchType] = useState("");
   const [selectedLanguage, setSelectedLanguage] = useState("");

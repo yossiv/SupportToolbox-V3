@@ -460,6 +460,254 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/data/game-providers/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const provider = await storage.updateGameProvider(id, req.body);
+      if (!provider) {
+        return res.status(404).json({ message: "Game provider not found" });
+      }
+      await logAudit("UPDATE", "GameProvider", req.session.user?.email || "unknown", `Updated provider: ${provider.name}`);
+      res.json(provider);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/game-providers/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteGameProvider(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Game provider not found" });
+      }
+      await logAudit("DELETE", "GameProvider", req.session.user?.email || "unknown", `Deleted provider ID: ${id}`);
+      res.json({ message: "Game provider deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Add missing routes for other entities
+  app.get("/api/data/platforms", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const platforms = await storage.getPlatforms();
+    res.json(platforms);
+  });
+
+  app.post("/api/data/platforms", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const platform = await storage.createPlatform(req.body);
+      await logAudit("CREATE", "Platform", req.session.user?.email || "unknown", `Created platform: ${platform.name}`);
+      res.json(platform);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/platforms/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const platform = await storage.updatePlatform(id, req.body);
+      if (!platform) {
+        return res.status(404).json({ message: "Platform not found" });
+      }
+      await logAudit("UPDATE", "Platform", req.session.user?.email || "unknown", `Updated platform: ${platform.name}`);
+      res.json(platform);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/platforms/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deletePlatform(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Platform not found" });
+      }
+      await logAudit("DELETE", "Platform", req.session.user?.email || "unknown", `Deleted platform ID: ${id}`);
+      res.json({ message: "Platform deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Launch Types routes
+  app.get("/api/data/launch-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const launchTypes = await storage.getLaunchTypes();
+    res.json(launchTypes);
+  });
+
+  app.post("/api/data/launch-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const launchType = await storage.createLaunchType(req.body);
+      await logAudit("CREATE", "LaunchType", req.session.user?.email || "unknown", `Created launch type: ${launchType.name}`);
+      res.json(launchType);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/launch-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const launchType = await storage.updateLaunchType(id, req.body);
+      if (!launchType) {
+        return res.status(404).json({ message: "Launch type not found" });
+      }
+      await logAudit("UPDATE", "LaunchType", req.session.user?.email || "unknown", `Updated launch type: ${launchType.name}`);
+      res.json(launchType);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/launch-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteLaunchType(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Launch type not found" });
+      }
+      await logAudit("DELETE", "LaunchType", req.session.user?.email || "unknown", `Deleted launch type ID: ${id}`);
+      res.json({ message: "Launch type deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Content Types routes
+  app.get("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const contentTypes = await storage.getContentTypes();
+    res.json(contentTypes);
+  });
+
+  app.post("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const contentType = await storage.createContentType(req.body);
+      await logAudit("CREATE", "ContentType", req.session.user?.email || "unknown", `Created content type: ${contentType.name}`);
+      res.json(contentType);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/content-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const contentType = await storage.updateContentType(id, req.body);
+      if (!contentType) {
+        return res.status(404).json({ message: "Content type not found" });
+      }
+      await logAudit("UPDATE", "ContentType", req.session.user?.email || "unknown", `Updated content type: ${contentType.name}`);
+      res.json(contentType);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/content-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteContentType(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Content type not found" });
+      }
+      await logAudit("DELETE", "ContentType", req.session.user?.email || "unknown", `Deleted content type ID: ${id}`);
+      res.json({ message: "Content type deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Games routes
+  app.get("/api/data/games", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const games = await storage.getAllGames();
+    res.json(games);
+  });
+
+  app.post("/api/data/games", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const game = await storage.createGame(req.body);
+      await logAudit("CREATE", "Game", req.session.user?.email || "unknown", `Created game: ${game.gameName}`);
+      res.json(game);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/games/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const game = await storage.updateGame(id, req.body);
+      if (!game) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+      await logAudit("UPDATE", "Game", req.session.user?.email || "unknown", `Updated game: ${game.gameName}`);
+      res.json(game);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/games/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteGame(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+      await logAudit("DELETE", "Game", req.session.user?.email || "unknown", `Deleted game ID: ${id}`);
+      res.json({ message: "Game deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Accounts routes
+  app.get("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const accounts = await storage.getAllAccounts();
+    res.json(accounts);
+  });
+
+  app.post("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const account = await storage.createAccount(req.body);
+      await logAudit("CREATE", "Account", req.session.user?.email || "unknown", `Created account: ${account.accountName}`);
+      res.json(account);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/accounts/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const account = await storage.updateAccount(id, req.body);
+      if (!account) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+      await logAudit("UPDATE", "Account", req.session.user?.email || "unknown", `Updated account: ${account.accountName}`);
+      res.json(account);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/accounts/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteAccount(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Account not found" });
+      }
+      await logAudit("DELETE", "Account", req.session.user?.email || "unknown", `Deleted account ID: ${id}`);
+      res.json({ message: "Account deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // Bulk Import Route with proper CSV handling
   app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["admin"]), async (req, res) => {
     try {
