@@ -1,0 +1,41 @@
+ Core Feature Updates
+Dedicated Admin Account Provisioning:
+
+The backend's initial database setup (flask init-db command) must now create a specific admin user with the following credentials:
+Email: rana@spiralsolutions.com
+Password: *NnqhaG2YRZXcDd5
+This user should be assigned the admin role and belong to the Spiral organization.
+Interactive Debug Console:
+
+Frontend (React): Implement a new UI component, likely a collapsible panel or modal, accessible from the main "Games" form (preferably for Admin users). This panel will serve as an interactive debug console.
+Functionality: When external API actions are performed (e.g., clicking "Open In Browser," "Check Balance," "Deposit," "Withdrawal," "Playcheck"), this console should dynamically display:
+The full request URL/endpoint of the STS and external Game/Transaction API calls.
+The request parameters/body (JSON or form data).
+Relevant request headers (e.g., Content-Type, Authorization – ensure sensitive tokens are truncated or masked).
+The response status code.
+The full response body from the external API.
+Any associated correlation IDs or error messages.
+Backend (Python Flask): API endpoints responsible for external interactions (/api/generate-game-url, /api/player-balances, /api/transactions, /api/generate-playcheck-url) must be enhanced to return this detailed debug information to the frontend when these actions are triggered.
+Enhanced Data Management Views (Admin Menu):
+
+Frontend (React): Introduce a new main menu item under the Admin section, e.g., "Data Management." This will lead to dedicated pages for managing each core data entity:
+Product Data: Language, LaunchType, Provider, EndPoint, Game (including GameCode), Currency.
+Account Data: Account.
+For each of these data types, implement a complete CRUD (Create, Read, Update, Delete) interface:
+Table View: Display existing records with pagination and basic search/filtering.
+Individual Record Management: Forms to add new single entries, edit existing records, and delete records.
+Bulk Import Capability (Initial Stage): For each data type, include a mechanism to perform bulk insertion of data, specifically a CSV file upload feature. This is crucial for initial large data pushes. The system should correctly parse the CSV and update/insert records into the database.
+Backend (Python Flask):
+Create new API endpoints for each data entity (e.g., /api/data/languages, /api/data/games/<id>) supporting GET (all/single), POST (create), PUT (update), and DELETE operations.
+Implement a bulk import endpoint (e.g., /api/bulk-import/<entity_type>) that accepts a CSV file upload, parses it using pandas, and performs efficient batch insertion/updates into the corresponding database table.
+Ensure all these new data management endpoints are protected by the @role_required('admin') decorator and fully audit-logged.
+II. Frontend Layout Adjustment
+Currency and Account Field Order:
+On the main "Games" form, visually reposition the Currency dropdown to appear before the Account dropdown. This change reflects the dependency where account selection is often refined by currency.
+Instructions for Implementation
+This prompt outlines the desired new features. Your development task is to implement these within the existing application structure, ensuring:
+
+Authentication and Authorization: All new features adhere to the defined user roles and authentication requirements.
+Database Interaction: All data management operations interact exclusively with the backend database.
+Auditing: All significant actions (user creation, data changes, bulk imports, external API calls) are accurately captured in the audit log.
+Error Handling: Robust error handling is implemented for all new and modified API interactions.
