@@ -1,0 +1,309 @@
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import { 
+  users, games, accounts, auditLogs, gameProviders, endpoints, 
+  currencies, contentTypes, platforms, launchTypes, languages,
+  type User, type InsertUser, type Game, type InsertGame, 
+  type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
+  type GameProvider, type Endpoint, type Currency, type ContentType,
+  type Platform, type LaunchType, type Language
+} from "@shared/schema";
+import { IStorage } from "./storage";
+import bcrypt from "bcrypt";
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.email, email));
+    return result[0];
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const hashedPassword = await bcrypt.hash(user.password, 10);
+    const result = await db.insert(users).values({
+      ...user,
+      password: hashedPassword,
+      role: user.role || "viewer"
+    }).returning();
+    return result[0];
+  }
+
+  async updateUserRole(id: number, role: string): Promise<User | undefined> {
+    const result = await db.update(users).set({ role }).where(eq(users.id, id)).returning();
+    return result[0];
+  }
+
+  async updateUserPassword(id: number, password: string): Promise<User | undefined> {
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const result = await db.update(users).set({ password: hashedPassword }).where(eq(users.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  // Game operations
+  async getAllGames(): Promise<Game[]> {
+    return await db.select().from(games);
+  }
+
+  async createGame(game: InsertGame): Promise<Game> {
+    const result = await db.insert(games).values(game).returning();
+    return result[0];
+  }
+
+  async getGamesByProvider(provider: string): Promise<Game[]> {
+    return await db.select().from(games).where(eq(games.provider, provider));
+  }
+
+  async getGame(id: number): Promise<Game | undefined> {
+    const result = await db.select().from(games).where(eq(games.id, id));
+    return result[0];
+  }
+
+  async updateGame(id: number, data: Partial<Game>): Promise<Game | undefined> {
+    const result = await db.update(games).set(data).where(eq(games.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteGame(id: number): Promise<boolean> {
+    const result = await db.delete(games).where(eq(games.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Account operations
+  async getAllAccounts(): Promise<Account[]> {
+    return await db.select().from(accounts);
+  }
+
+  async createAccount(account: InsertAccount): Promise<Account> {
+    const result = await db.insert(accounts).values(account).returning();
+    return result[0];
+  }
+
+  async getAccountsByFilters(filters: {
+    currency?: string;
+    provider?: string;
+    endpoint?: string;
+    dc?: string;
+  }): Promise<Account[]> {
+    let query = db.select().from(accounts);
+    // Add filtering logic here based on filters
+    return await query;
+  }
+
+  async getAccount(id: number): Promise<Account | undefined> {
+    const result = await db.select().from(accounts).where(eq(accounts.id, id));
+    return result[0];
+  }
+
+  async updateAccount(id: number, data: Partial<Account>): Promise<Account | undefined> {
+    const result = await db.update(accounts).set(data).where(eq(accounts.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteAccount(id: number): Promise<boolean> {
+    const result = await db.delete(accounts).where(eq(accounts.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Audit operations
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const result = await db.insert(auditLogs).values(log).returning();
+    return result[0];
+  }
+
+  async getAuditLogs(filters?: {
+    actionType?: string;
+    entityType?: string;
+    userEmail?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ logs: AuditLog[]; total: number }> {
+    const logs = await db.select().from(auditLogs);
+    return { logs, total: logs.length };
+  }
+
+  // Reference data operations
+  async getGameProviders(): Promise<GameProvider[]> {
+    return await db.select().from(gameProviders);
+  }
+
+  async getGameProvider(id: number): Promise<GameProvider | undefined> {
+    const result = await db.select().from(gameProviders).where(eq(gameProviders.id, id));
+    return result[0];
+  }
+
+  async createGameProvider(data: Omit<GameProvider, 'id'>): Promise<GameProvider> {
+    const result = await db.insert(gameProviders).values(data).returning();
+    return result[0];
+  }
+
+  async updateGameProvider(id: number, data: Partial<GameProvider>): Promise<GameProvider | undefined> {
+    const result = await db.update(gameProviders).set(data).where(eq(gameProviders.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteGameProvider(id: number): Promise<boolean> {
+    const result = await db.delete(gameProviders).where(eq(gameProviders.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getEndpoints(providerId?: number): Promise<Endpoint[]> {
+    if (providerId) {
+      return await db.select().from(endpoints).where(eq(endpoints.providerId, providerId));
+    }
+    return await db.select().from(endpoints);
+  }
+
+  async getEndpoint(id: number): Promise<Endpoint | undefined> {
+    const result = await db.select().from(endpoints).where(eq(endpoints.id, id));
+    return result[0];
+  }
+
+  async createEndpoint(data: Omit<Endpoint, 'id'>): Promise<Endpoint> {
+    const result = await db.insert(endpoints).values(data).returning();
+    return result[0];
+  }
+
+  async updateEndpoint(id: number, data: Partial<Endpoint>): Promise<Endpoint | undefined> {
+    const result = await db.update(endpoints).set(data).where(eq(endpoints.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteEndpoint(id: number): Promise<boolean> {
+    const result = await db.delete(endpoints).where(eq(endpoints.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getCurrencies(): Promise<Currency[]> {
+    return await db.select().from(currencies);
+  }
+
+  async getCurrency(id: number): Promise<Currency | undefined> {
+    const result = await db.select().from(currencies).where(eq(currencies.id, id));
+    return result[0];
+  }
+
+  async createCurrency(data: Omit<Currency, 'id'>): Promise<Currency> {
+    const result = await db.insert(currencies).values(data).returning();
+    return result[0];
+  }
+
+  async updateCurrency(id: number, data: Partial<Currency>): Promise<Currency | undefined> {
+    const result = await db.update(currencies).set(data).where(eq(currencies.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteCurrency(id: number): Promise<boolean> {
+    const result = await db.delete(currencies).where(eq(currencies.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getContentTypes(): Promise<ContentType[]> {
+    return await db.select().from(contentTypes);
+  }
+
+  async getContentType(id: number): Promise<ContentType | undefined> {
+    const result = await db.select().from(contentTypes).where(eq(contentTypes.id, id));
+    return result[0];
+  }
+
+  async createContentType(data: Omit<ContentType, 'id'>): Promise<ContentType> {
+    const result = await db.insert(contentTypes).values(data).returning();
+    return result[0];
+  }
+
+  async updateContentType(id: number, data: Partial<ContentType>): Promise<ContentType | undefined> {
+    const result = await db.update(contentTypes).set(data).where(eq(contentTypes.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteContentType(id: number): Promise<boolean> {
+    const result = await db.delete(contentTypes).where(eq(contentTypes.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getPlatforms(): Promise<Platform[]> {
+    return await db.select().from(platforms);
+  }
+
+  async getPlatform(id: number): Promise<Platform | undefined> {
+    const result = await db.select().from(platforms).where(eq(platforms.id, id));
+    return result[0];
+  }
+
+  async createPlatform(data: Omit<Platform, 'id'>): Promise<Platform> {
+    const result = await db.insert(platforms).values(data).returning();
+    return result[0];
+  }
+
+  async updatePlatform(id: number, data: Partial<Platform>): Promise<Platform | undefined> {
+    const result = await db.update(platforms).set(data).where(eq(platforms.id, id)).returning();
+    return result[0];
+  }
+
+  async deletePlatform(id: number): Promise<boolean> {
+    const result = await db.delete(platforms).where(eq(platforms.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getLaunchTypes(): Promise<LaunchType[]> {
+    return await db.select().from(launchTypes);
+  }
+
+  async getLaunchType(id: number): Promise<LaunchType | undefined> {
+    const result = await db.select().from(launchTypes).where(eq(launchTypes.id, id));
+    return result[0];
+  }
+
+  async createLaunchType(data: Omit<LaunchType, 'id'>): Promise<LaunchType> {
+    const result = await db.insert(launchTypes).values(data).returning();
+    return result[0];
+  }
+
+  async updateLaunchType(id: number, data: Partial<LaunchType>): Promise<LaunchType | undefined> {
+    const result = await db.update(launchTypes).set(data).where(eq(launchTypes.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteLaunchType(id: number): Promise<boolean> {
+    const result = await db.delete(launchTypes).where(eq(launchTypes.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getLanguages(): Promise<Language[]> {
+    return await db.select().from(languages);
+  }
+
+  async getLanguage(id: number): Promise<Language | undefined> {
+    const result = await db.select().from(languages).where(eq(languages.id, id));
+    return result[0];
+  }
+
+  async createLanguage(data: Omit<Language, 'id'>): Promise<Language> {
+    const result = await db.insert(languages).values(data).returning();
+    return result[0];
+  }
+
+  async updateLanguage(id: number, data: Partial<Language>): Promise<Language | undefined> {
+    const result = await db.update(languages).set(data).where(eq(languages.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteLanguage(id: number): Promise<boolean> {
+    const result = await db.delete(languages).where(eq(languages.id, id));
+    return result.rowCount > 0;
+  }
+}

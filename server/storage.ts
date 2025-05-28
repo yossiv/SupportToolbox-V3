@@ -7,6 +7,7 @@ import {
   type Platform, type LaunchType, type Language
 } from "@shared/schema";
 import bcrypt from "bcrypt";
+import { DatabaseStorage } from "./dbStorage";
 
 export interface IStorage {
   // User operations
@@ -579,4 +580,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Switch to using the real PostgreSQL database instead of in-memory storage
+export const storage = new DatabaseStorage();
