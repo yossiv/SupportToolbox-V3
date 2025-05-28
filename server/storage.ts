@@ -6,6 +6,7 @@ import {
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language
 } from "@shared/schema";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
   // User operations
@@ -80,6 +81,22 @@ export class MemStorage implements IStorage {
     this.languages = new Map();
     this.currentId = 1;
     this.initializeReferenceData();
+    this.initializeAdminUser();
+  }
+
+  private async initializeAdminUser() {
+    // Create dedicated admin user as specified
+    const hashedPassword = await bcrypt.hash("*NnqhaG2YRZXcDd5", 10);
+    const adminUser: User = {
+      id: this.currentId++,
+      name: "Rana Admin",
+      email: "rana@spiralsolutions.com",
+      password: hashedPassword,
+      role: "admin",
+      organization: "Spiral",
+      createdAt: new Date()
+    };
+    this.users.set(adminUser.id, adminUser);
   }
 
   private initializeReferenceData() {
@@ -156,7 +173,8 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
     const user: User = { 
-      ...insertUser, 
+      ...insertUser,
+      role: insertUser.role || "viewer",
       id, 
       createdAt: new Date() 
     };
@@ -220,7 +238,18 @@ export class MemStorage implements IStorage {
   async createAccount(insertAccount: InsertAccount): Promise<Account> {
     const id = this.currentId++;
     const account: Account = { 
-      ...insertAccount, 
+      ...insertAccount,
+      accountAgent: insertAccount.accountAgent || null,
+      accountAgentClient: insertAccount.accountAgentClient || null,
+      gameProviderID: insertAccount.gameProviderID || null,
+      accountType: insertAccount.accountType || null,
+      dc: insertAccount.dc || null,
+      mgPlayerID: insertAccount.mgPlayerID || null,
+      registeredCasinoID: insertAccount.registeredCasinoID || null,
+      networkID: insertAccount.networkID || null,
+      baseUrl: insertAccount.baseUrl || null,
+      playerID: insertAccount.playerID || null,
+      agentID: insertAccount.agentID || null,
       id, 
       createdAt: new Date() 
     };
@@ -245,7 +274,9 @@ export class MemStorage implements IStorage {
   async createAuditLog(insertLog: InsertAuditLog): Promise<AuditLog> {
     const id = this.currentId++;
     const log: AuditLog = { 
-      ...insertLog, 
+      ...insertLog,
+      userId: insertLog.userId || null,
+      entityId: insertLog.entityId || null,
       id, 
       timestamp: new Date() 
     };
