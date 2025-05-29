@@ -533,49 +533,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Launch Types routes
-  app.get("/api/data/launch-types", requireAuth, requireRole(["admin"]), async (req, res) => {
-    const launchTypes = await storage.getLaunchTypes();
-    res.json(launchTypes);
-  });
 
-  app.post("/api/data/launch-types", requireAuth, requireRole(["admin"]), async (req, res) => {
-    try {
-      const launchType = await storage.createLaunchType(req.body);
-      await logAudit("CREATE", "LaunchType", req.session.user?.email || "unknown", `Created launch type: ${launchType.name}`);
-      res.json(launchType);
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
-    }
-  });
-
-  app.put("/api/data/launch-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const launchType = await storage.updateLaunchType(id, req.body);
-      if (!launchType) {
-        return res.status(404).json({ message: "Launch type not found" });
-      }
-      await logAudit("UPDATE", "LaunchType", req.session.user?.email || "unknown", `Updated launch type: ${launchType.name}`);
-      res.json(launchType);
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
-    }
-  });
-
-  app.delete("/api/data/launch-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const deleted = await storage.deleteLaunchType(id);
-      if (!deleted) {
-        return res.status(404).json({ message: "Launch type not found" });
-      }
-      await logAudit("DELETE", "LaunchType", req.session.user?.email || "unknown", `Deleted launch type ID: ${id}`);
-      res.json({ message: "Launch type deleted successfully" });
-    } catch (error: any) {
-      res.status(400).json({ message: error.message });
-    }
-  });
 
   // Content Types routes
   app.get("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
