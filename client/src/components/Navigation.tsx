@@ -36,9 +36,9 @@ export function Navigation() {
             </div>
             
             {isAuthenticated && (
-              <div className="hidden md:flex space-x-4">
+              <div className="hidden md:flex space-x-3">
                 <Link href="/games">
-                  <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                  <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                     location === "/games" ? "text-primary" : ""
                   }`}>
                     Games
@@ -48,14 +48,14 @@ export function Navigation() {
                 {canAddContent(user) && (
                   <>
                     <Link href="/add-game">
-                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                         location === "/add-game" ? "text-primary" : ""
                       }`}>
                         Add Game
                       </a>
                     </Link>
                     <Link href="/add-player">
-                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                         location === "/add-player" ? "text-primary" : ""
                       }`}>
                         Add Player
@@ -67,14 +67,14 @@ export function Navigation() {
                 {canManageUsers(user) && (
                   <>
                     <Link href="/manage-users">
-                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                         location === "/manage-users" ? "text-primary" : ""
                       }`}>
                         Manage Users
                       </a>
                     </Link>
                     <Link href="/data-management">
-                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                         location === "/data-management" ? "text-primary" : ""
                       }`}>
                         Data Management
@@ -85,7 +85,7 @@ export function Navigation() {
                 
                 {canViewAuditLog(user) && (
                   <Link href="/audit-log">
-                    <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
+                    <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
                       location === "/audit-log" ? "text-primary" : ""
                     }`}>
                       Audit Log
