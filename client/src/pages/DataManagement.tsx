@@ -70,15 +70,7 @@ const entityConfigs: EntityConfig[] = [
       { key: 'name', label: 'Platform Name', type: 'text', required: true }
     ]
   },
-  {
-    name: 'launchTypes',
-    endpoint: '/api/data/launch-types',
-    displayName: 'Launch Types',
-    fields: [
-      { key: 'code', label: 'Launch Code', type: 'text', required: true },
-      { key: 'name', label: 'Launch Name', type: 'text', required: true }
-    ]
-  },
+
   {
     name: 'contentTypes',
     endpoint: '/api/data/content-types',

@@ -28,17 +28,17 @@ export function Navigation() {
   return (
     <nav className="bg-white shadow-sm border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-8">
+        <div className="flex justify-between items-center h-12">
+          <div className="flex items-center space-x-6">
             <div className="flex items-center">
-              <Gamepad2 className="text-primary text-xl mr-3" />
-              <span className="text-xl font-bold text-slate-900">Support Toolbox</span>
+              <Gamepad2 className="text-primary text-lg mr-2" />
+              <span className="text-lg font-bold text-slate-900">Support Toolbox</span>
             </div>
             
             {isAuthenticated && (
-              <div className="hidden md:flex space-x-6">
+              <div className="hidden md:flex space-x-4">
                 <Link href="/games">
-                  <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                  <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                     location === "/games" ? "text-primary" : ""
                   }`}>
                     Games
@@ -48,14 +48,14 @@ export function Navigation() {
                 {canAddContent(user) && (
                   <>
                     <Link href="/add-game">
-                      <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                         location === "/add-game" ? "text-primary" : ""
                       }`}>
                         Add Game
                       </a>
                     </Link>
                     <Link href="/add-player">
-                      <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                         location === "/add-player" ? "text-primary" : ""
                       }`}>
                         Add Player
@@ -67,14 +67,14 @@ export function Navigation() {
                 {canManageUsers(user) && (
                   <>
                     <Link href="/manage-users">
-                      <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                         location === "/manage-users" ? "text-primary" : ""
                       }`}>
                         Manage Users
                       </a>
                     </Link>
                     <Link href="/data-management">
-                      <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                         location === "/data-management" ? "text-primary" : ""
                       }`}>
                         Data Management
@@ -85,7 +85,7 @@ export function Navigation() {
                 
                 {canViewAuditLog(user) && (
                   <Link href="/audit-log">
-                    <a className={`text-slate-700 hover:text-primary px-3 py-2 text-sm font-medium transition-colors ${
+                    <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors ${
                       location === "/audit-log" ? "text-primary" : ""
                     }`}>
                       Audit Log
@@ -96,34 +96,34 @@ export function Navigation() {
             )}
           </div>
           
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-3">
             {isAuthenticated && user ? (
               <>
-                <div className="hidden md:flex items-center space-x-3">
-                  <span className="text-sm text-slate-600">{user.name}</span>
-                  <span className="text-xs px-2 py-1 bg-accent text-white rounded-full">
+                <div className="flex items-center space-x-2 text-xs">
+                  <span className="text-slate-600">{user.name}</span>
+                  <span className="px-1.5 py-0.5 bg-accent text-white rounded text-xs">
                     {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                   </span>
-                  <span className="text-xs text-slate-500">{user.organization}</span>
+                  <span className="text-slate-500">{user.organization}</span>
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1">
                   <Link href="/change-password">
-                    <Button variant="ghost" size="sm">
-                      <Key className="w-4 h-4 mr-1" />
+                    <Button variant="ghost" size="sm" className="h-8 px-2 text-xs">
+                      <Key className="w-3 h-3 mr-1" />
                       Change Password
                     </Button>
                   </Link>
-                  <Button onClick={handleLogout} className="bg-primary text-white hover:bg-primary/90">
-                    <LogOut className="w-4 h-4 mr-2" />
+                  <Button onClick={handleLogout} className="bg-primary text-white hover:bg-primary/90 h-8 px-3 text-xs">
+                    <LogOut className="w-3 h-3 mr-1" />
                     Logout
                   </Button>
                 </div>
               </>
             ) : (
               <Link href="/login">
-                <Button className="bg-primary text-white hover:bg-primary/90">
-                  <LogIn className="w-4 h-4 mr-2" />
+                <Button className="bg-primary text-white hover:bg-primary/90 h-8 px-3 text-xs">
+                  <LogIn className="w-3 h-3 mr-1" />
                   Login
                 </Button>
               </Link>
