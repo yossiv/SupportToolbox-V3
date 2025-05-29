@@ -35,8 +35,10 @@ export default function ManageUsers() {
     queryKey: ["/api/users"],
   });
 
+  const createUserFormSchema = registerSchema.and(z.object({ role: z.string() }));
+  
   const createUserForm = useForm<CreateUserFormData>({
-    resolver: zodResolver(registerSchema.extend({ role: z.string() })),
+    resolver: zodResolver(createUserFormSchema),
     defaultValues: {
       name: "",
       email: "",
