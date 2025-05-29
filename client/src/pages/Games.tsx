@@ -459,8 +459,23 @@ export default function Games() {
               </div>
             )}
 
-            {/* Account and Currency */}
+            {/* Currency and Account - Switched positions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label className="block text-sm font-medium text-slate-700 mb-2">Currency</Label>
+                <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select Currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {currencies?.map((currency: any) => (
+                      <SelectItem key={currency.id} value={currency.isoCode}>
+                        {currency.isoCode} - {currency.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div>
                 <Label className="block text-sm font-medium text-slate-700 mb-2">Account</Label>
                 <Select 
@@ -478,21 +493,6 @@ export default function Games() {
                     {accounts?.map((account: any) => (
                       <SelectItem key={account.id} value={account.accountName}>
                         {account.accountName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="block text-sm font-medium text-slate-700 mb-2">Currency</Label>
-                <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {currencies?.map((currency: any) => (
-                      <SelectItem key={currency.id} value={currency.isoCode}>
-                        {currency.isoCode} - {currency.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
