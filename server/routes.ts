@@ -723,31 +723,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const records: any[] = [];
       let importedCount = 0;
 
-      // Parse CSV using csv-parser
-      const csv = require('csv-parser');
-      const { Readable } = require('stream');
+      // Simple CSV parsing
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const headers = lines[0].split(',').map(h => h.trim());
       
-      await new Promise((resolve, reject) => {
-        Readable.from(csvContent)
-          .pipe(csv())
-          .on('data', (data: any) => {
-            // Clean up the data by trimming whitespace from keys and values
-            const cleanData: any = {};
-            Object.keys(data).forEach(key => {
-              const cleanKey = key.trim();
-              const cleanValue = data[key] ? data[key].toString().trim() : '';
-              if (cleanValue) {
-                cleanData[cleanKey] = cleanValue;
-              }
-            });
-            
-            if (Object.keys(cleanData).length > 0) {
-              records.push(cleanData);
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim());
+        if (values.length === headers.length && values.some(v => v)) {
+          const record: any = {};
+          headers.forEach((header, index) => {
+            if (values[index]) {
+              record[header] = values[index];
             }
-          })
-          .on('end', resolve)
-          .on('error', reject);
-      });
+          });
+          if (Object.keys(record).length > 0) {
+            records.push(record);
+          }
+        }
+      }
 
       // Process records based on entity type
       for (const record of records) {
