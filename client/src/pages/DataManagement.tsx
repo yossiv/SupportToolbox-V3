@@ -122,6 +122,8 @@ export default function DataManagement() {
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [bulkImportFile, setBulkImportFile] = useState<File | null>(null);
   const [importProgress, setImportProgress] = useState<string>('');
+  const [previewData, setPreviewData] = useState<any[]>([]);
+  const [showPreview, setShowPreview] = useState(false);
 
   const currentConfig = entityConfigs.find(config => config.name === activeTab)!;
 
