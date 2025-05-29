@@ -11,8 +11,8 @@ import { Filter, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function AuditLog() {
   const [filters, setFilters] = useState({
-    actionType: "",
-    entityType: "",
+    actionType: "all",
+    entityType: "all",
     userEmail: "",
     limit: 10,
     offset: 0,
@@ -22,8 +22,8 @@ export default function AuditLog() {
     queryKey: ["/api/audit-logs", filters.actionType, filters.entityType, filters.userEmail, filters.limit, filters.offset],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters.actionType) params.set("actionType", filters.actionType);
-      if (filters.entityType) params.set("entityType", filters.entityType);
+      if (filters.actionType && filters.actionType !== "all") params.set("actionType", filters.actionType);
+      if (filters.entityType && filters.entityType !== "all") params.set("entityType", filters.entityType);
       if (filters.userEmail) params.set("userEmail", filters.userEmail);
       params.set("limit", filters.limit.toString());
       params.set("offset", filters.offset.toString());
@@ -94,7 +94,7 @@ export default function AuditLog() {
                   <SelectValue placeholder="All Actions" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Actions</SelectItem>
+                  <SelectItem value="all">All Actions</SelectItem>
                   <SelectItem value="CREATE">Create</SelectItem>
                   <SelectItem value="UPDATE">Update</SelectItem>
                   <SelectItem value="DELETE">Delete</SelectItem>
@@ -111,7 +111,7 @@ export default function AuditLog() {
                   <SelectValue placeholder="All Entities" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Entities</SelectItem>
+                  <SelectItem value="all">All Entities</SelectItem>
                   <SelectItem value="User">User</SelectItem>
                   <SelectItem value="Game">Game</SelectItem>
                   <SelectItem value="Account">Account</SelectItem>
