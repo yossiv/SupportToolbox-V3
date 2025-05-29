@@ -39,8 +39,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserPassword(id: number, password: string): Promise<User | undefined> {
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const result = await db.update(users).set({ password: hashedPassword }).where(eq(users.id, id)).returning();
+    const result = await db.update(users).set({ password }).where(eq(users.id, id)).returning();
     return result[0];
   }
 
