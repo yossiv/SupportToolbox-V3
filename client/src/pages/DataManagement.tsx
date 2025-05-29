@@ -27,7 +27,7 @@ interface EntityConfig {
   fields: {
     key: string;
     label: string;
-    type: 'text' | 'select';
+    type: 'text' | 'select' | 'number';
     required?: boolean;
     options?: { value: string; label: string; }[];
   }[];
@@ -70,7 +70,16 @@ const entityConfigs: EntityConfig[] = [
       { key: 'name', label: 'Platform Name', type: 'text', required: true }
     ]
   },
-
+  {
+    name: 'endpoints',
+    endpoint: '/api/data/endpoints',
+    displayName: 'Endpoints',
+    fields: [
+      { key: 'url', label: 'Endpoint URL', type: 'text', required: true },
+      { key: 'description', label: 'Description', type: 'text', required: true },
+      { key: 'providerId', label: 'Provider ID', type: 'number', required: true }
+    ]
+  },
   {
     name: 'contentTypes',
     endpoint: '/api/data/content-types',

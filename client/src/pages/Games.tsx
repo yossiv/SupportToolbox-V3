@@ -18,15 +18,15 @@ export default function Games() {
   const { user } = useAuth();
   const [dataCenterToggle, setDataCenterToggle] = useState(false);
   const [debugConsoleVisible, setDebugConsoleVisible] = useState(false);
-  const [selectedProvider, setSelectedProvider] = useState("");
+  const [selectedProvider, setSelectedProvider] = useState("Microgaming");
   const [selectedEndpoint, setSelectedEndpoint] = useState("");
   const [selectedGame, setSelectedGame] = useState("");
   const [selectedAccount, setSelectedAccount] = useState("");
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [selectedContentType, setSelectedContentType] = useState("Game");
-  const [selectedPlatform, setSelectedPlatform] = useState("");
+  const [selectedPlatform, setSelectedPlatform] = useState("Mobile");
   // Launch type field removed per user request
-  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState("English");
   const [gameCode, setGameCode] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
   const [agentFields, setAgentFields] = useState({
