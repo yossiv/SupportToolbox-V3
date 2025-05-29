@@ -20,7 +20,6 @@ export default function Games() {
   const [debugConsoleVisible, setDebugConsoleVisible] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState("Microgaming");
   const [selectedEndpoint, setSelectedEndpoint] = useState("");
-  const [selectedGame, setSelectedGame] = useState("");
   const [selectedAccount, setSelectedAccount] = useState("");
   const [selectedCurrency, setSelectedCurrency] = useState("");
   const [selectedContentType, setSelectedContentType] = useState("Game");
@@ -81,7 +80,6 @@ export default function Games() {
   useEffect(() => {
     if (selectedProvider === "All") {
       setSelectedEndpoint("");
-      setSelectedGame("");
       setGameCode("");
     }
   }, [selectedProvider]);
@@ -89,21 +87,10 @@ export default function Games() {
   // Handle content type change
   useEffect(() => {
     if (selectedContentType !== "Game") {
-      setSelectedGame("");
       setSelectedProvider("");
       setGameCode("");
     }
   }, [selectedContentType]);
-
-  // Handle game selection
-  useEffect(() => {
-    if (selectedGame && games) {
-      const game = games.find((g: any) => g.gameName === selectedGame);
-      if (game) {
-        setGameCode(game.gameCode);
-      }
-    }
-  }, [selectedGame, games]);
 
   // Handle account selection
   const handleAccountFocus = () => {
@@ -124,7 +111,7 @@ export default function Games() {
   };
 
   const handleOpenInBrowser = async () => {
-    if (!selectedGame || !selectedAccount) {
+    if (!gameCode || !selectedAccount) {
       toast({
         title: "Missing Information",
         description: "Please select a game and account first.",
@@ -170,7 +157,7 @@ export default function Games() {
   };
 
   const handleCopyToClipboard = async () => {
-    if (!selectedGame || !selectedAccount) {
+    if (!gameCode || !selectedAccount) {
       toast({
         title: "Missing Information",
         description: "Please select a game and account first.",
@@ -430,30 +417,20 @@ export default function Games() {
                 )}
 
                 {!shouldHideGameFields && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
-                      <Select value={selectedGame} onValueChange={setSelectedGame}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Search or select game..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {games?.map((game: any) => (
-                            <SelectItem key={game.id} value={game.gameName}>
-                              {game.gameName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label className="block text-sm font-medium text-slate-700 mb-2">Game Code</Label>
-                      <Input
-                        value={gameCode}
-                        readOnly
-                        className="bg-slate-50 text-slate-600"
-                      />
-                    </div>
+                  <div>
+                    <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
+                    <Select value={gameCode} onValueChange={setGameCode}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Search or select game..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {games?.map((game: any) => (
+                          <SelectItem key={game.id} value={game.gameCode}>
+                            {game.gameName} ({game.gameCode})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
               </div>
