@@ -535,6 +535,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Endpoints routes
+  app.get("/api/data/endpoints", requireAuth, requireRole(["admin"]), async (req, res) => {
+    const providerId = req.query.providerId ? parseInt(req.query.providerId as string) : undefined;
+    const endpoints = await storage.getEndpoints(providerId);
+    res.json(endpoints);
+  });
+
+  app.post("/api/data/endpoints", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const endpoint = await storage.createEndpoint(req.body);
+      await logAudit("CREATE", "Endpoint", req.session.user?.email || "unknown", `Created endpoint: ${endpoint.url}`);
+      res.json(endpoint);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/data/endpoints/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const endpoint = await storage.updateEndpoint(id, req.body);
+      if (!endpoint) {
+        return res.status(404).json({ message: "Endpoint not found" });
+      }
+      await logAudit("UPDATE", "Endpoint", req.session.user?.email || "unknown", `Updated endpoint: ${endpoint.url}`);
+      res.json(endpoint);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/data/endpoints/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteEndpoint(id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Endpoint not found" });
+      }
+      await logAudit("DELETE", "Endpoint", req.session.user?.email || "unknown", `Deleted endpoint ID: ${id}`);
+      res.json({ message: "Endpoint deleted successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // Content Types routes
   app.get("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
     const contentTypes = await storage.getContentTypes();
@@ -625,8 +670,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Accounts routes
   app.get("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
-    const accounts = await storage.getAllAccounts();
-    res.json(accounts);
+    const { dc, provider, endpoint } = req.query;
+    const filters: any = {};
+    
+    if (dc) filters.dc = dc as string;
+    if (provider) filters.provider = provider as string;
+    if (endpoint) filters.endpoint = endpoint as string;
+    
+    if (Object.keys(filters).length > 0) {
+      const accounts = await storage.getAccountsByFilters(filters);
+      res.json(accounts);
+    } else {
+      const accounts = await storage.getAllAccounts();
+      res.json(accounts);
+    }
   });
 
   app.post("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
