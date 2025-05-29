@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Switch } from "@/components/ui/switch";
 import { Upload, Plus, Edit, Trash2, Download, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -125,6 +126,12 @@ export default function DataManagement() {
   const [importProgress, setImportProgress] = useState<string>('');
   const [previewData, setPreviewData] = useState<any[]>([]);
   const [showPreview, setShowPreview] = useState(false);
+  
+  // Cascading view state
+  const [showCascadeView, setShowCascadeView] = useState(false);
+  const [selectedDataCenter, setSelectedDataCenter] = useState<string>("");
+  const [selectedProvider, setSelectedProvider] = useState<string>("");
+  const [selectedEndpoint, setSelectedEndpoint] = useState<string>("");
 
   const currentConfig = entityConfigs.find(config => config.name === activeTab)!;
 
@@ -138,6 +145,43 @@ export default function DataManagement() {
       if (!response.ok) throw new Error('Failed to fetch data');
       return response.json();
     },
+  });
+
+  // Fetch providers for cascade view
+  const { data: providers } = useQuery({
+    queryKey: ["/api/data/game-providers"],
+    enabled: showCascadeView,
+  });
+
+  // Fetch endpoints for selected provider
+  const { data: endpoints } = useQuery({
+    queryKey: ["/api/data/endpoints", selectedProvider],
+    queryFn: async () => {
+      const response = await fetch(`/api/data/endpoints?providerId=${selectedProvider}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error('Failed to fetch endpoints');
+      return response.json();
+    },
+    enabled: showCascadeView && !!selectedProvider,
+  });
+
+  // Fetch filtered accounts
+  const { data: filteredAccounts } = useQuery({
+    queryKey: ["/api/data/accounts", selectedDataCenter, selectedProvider, selectedEndpoint],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedDataCenter) params.append('dc', selectedDataCenter);
+      if (selectedProvider) params.append('provider', selectedProvider);
+      if (selectedEndpoint) params.append('endpoint', selectedEndpoint);
+      
+      const response = await fetch(`/api/data/accounts?${params.toString()}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error('Failed to fetch accounts');
+      return response.json();
+    },
+    enabled: showCascadeView && (!!selectedDataCenter || !!selectedProvider || !!selectedEndpoint),
   });
 
   // Create mutation
@@ -337,25 +381,115 @@ export default function DataManagement() {
               </CardTitle>
               <p className="text-slate-600 mt-1">Manage system data entities and bulk imports</p>
             </div>
-            <Badge variant="secondary" className="text-sm">
-              Admin Console
-            </Badge>
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={showCascadeView}
+                  onCheckedChange={setShowCascadeView}
+                />
+                <Label className="text-sm font-medium">Cascade View</Label>
+              </div>
+              <Badge variant="secondary" className="text-sm">
+                Admin Console
+              </Badge>
+            </div>
           </div>
         </CardHeader>
 
         <CardContent>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid grid-cols-4 lg:grid-cols-8 mb-6">
-              {entityConfigs.map((config) => (
-                <TabsTrigger key={config.name} value={config.name} className="text-xs">
-                  {config.displayName}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+          {showCascadeView ? (
+            <div className="space-y-6">
+              <div className="text-lg font-semibold text-slate-800 mb-4">
+                Hierarchical Data Management: Data Center → Provider → Endpoints → Accounts
+              </div>
+              
+              {/* Cascading Selectors */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-lg">
+                <div>
+                  <Label className="text-sm font-medium mb-2">Data Center</Label>
+                  <Select value={selectedDataCenter} onValueChange={setSelectedDataCenter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Data Center" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="JPP2">JPP2</SelectItem>
+                      <SelectItem value="JPP3">JPP3</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium mb-2">Provider</Label>
+                  <Select value={selectedProvider} onValueChange={setSelectedProvider} disabled={!selectedDataCenter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Provider" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {providers?.map((provider: any) => (
+                        <SelectItem key={provider.id} value={provider.id.toString()}>
+                          {provider.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label className="text-sm font-medium mb-2">Endpoint</Label>
+                  <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint} disabled={!selectedProvider}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Endpoint" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {endpoints?.map((endpoint: any) => (
+                        <SelectItem key={endpoint.id} value={endpoint.id.toString()}>
+                          {endpoint.description}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              
+              {/* Filtered Accounts Table */}
+              {filteredAccounts && filteredAccounts.length > 0 && (
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Account Name</TableHead>
+                        <TableHead>Currency</TableHead>
+                        <TableHead>Agent</TableHead>
+                        <TableHead>Data Center</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredAccounts.map((account: any) => (
+                        <TableRow key={account.id}>
+                          <TableCell>{account.accountName}</TableCell>
+                          <TableCell>{account.currency}</TableCell>
+                          <TableCell>{account.accountAgent}</TableCell>
+                          <TableCell>{account.dc}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid grid-cols-4 lg:grid-cols-8 mb-6">
+                {entityConfigs.map((config) => (
+                  <TabsTrigger key={config.name} value={config.name} className="text-xs">
+                    {config.displayName}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
 
-            {entityConfigs.map((config) => (
-              <TabsContent key={config.name} value={config.name}>
-                <div className="space-y-6">
+              {entityConfigs.map((config) => (
+                <TabsContent key={config.name} value={config.name}>
+                  <div className="space-y-6">
                   {/* Action Bar */}
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div className="flex items-center space-x-4">
