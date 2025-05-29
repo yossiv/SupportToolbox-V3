@@ -714,6 +714,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 importedCount++;
               }
               break;
+            case 'games':
+              if (record.gameName && record.gameCode && record.provider) {
+                await storage.createGame({ 
+                  gameName: record.gameName, 
+                  gameCode: record.gameCode, 
+                  provider: record.provider 
+                });
+                importedCount++;
+              }
+              break;
             case 'languages':
               if (record.code && record.name) {
                 await storage.createLanguage({ code: record.code, name: record.name });
