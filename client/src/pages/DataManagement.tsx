@@ -596,7 +596,8 @@ export default function DataManagement() {
                 </div>
               </TabsContent>
             ))}
-          </Tabs>
+            </Tabs>
+          )}
         </CardContent>
       </Card>
 
