@@ -335,7 +335,7 @@ export default function Games() {
                 <Label className="text-sm font-medium text-slate-700">Data Center</Label>
               </div>
               <span className="text-xs text-slate-500 px-2 py-1 bg-slate-100 rounded">
-                {dataCenterToggle ? "JPP2" : "TNG"}
+                {dataCenterToggle ? "JPP2" : "JPP3"}
               </span>
             </div>
 
