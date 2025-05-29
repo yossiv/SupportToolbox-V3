@@ -390,7 +390,7 @@ export default function Games() {
                     </SelectTrigger>
                     <SelectContent>
                       {gameProviders?.map((provider: any) => (
-                        <SelectItem key={provider.id} value={provider.code}>
+                        <SelectItem key={provider.id} value={provider.name}>
                           {provider.name}
                         </SelectItem>
                       ))}
