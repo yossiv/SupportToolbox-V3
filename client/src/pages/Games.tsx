@@ -506,7 +506,7 @@ export default function Games() {
               <Button 
                 onClick={handleOpenInBrowser}
                 className="w-full btn-cornflower"
-                disabled={!selectedGame || !selectedAccount}
+                disabled={!gameCode || !selectedAccount}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Open In Browser
@@ -515,7 +515,7 @@ export default function Games() {
               <Button 
                 onClick={handleCopyToClipboard}
                 className="w-full btn-purple"
-                disabled={!selectedGame || !selectedAccount}
+                disabled={!gameCode || !selectedAccount}
               >
                 <Copy className="w-4 h-4 mr-2" />
                 Copy To Clipboard
