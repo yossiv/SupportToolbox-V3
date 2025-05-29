@@ -8,6 +8,7 @@ import {
   insertGameSchema, insertAccountSchema, type User
 } from "@shared/schema";
 import bcrypt from "bcrypt";
+import multer from "multer";
 
 const MemoryStoreSession = MemoryStore(session);
 
@@ -709,37 +710,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk Import Route with proper CSV handling
-  app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["admin"]), multer().single('file'), async (req: any, res) => {
     try {
       const entityType = req.params.entityType;
+      const file = req.file;
       
-      // Mock CSV import for demonstration - real implementation would parse uploaded file
+      if (!file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = file.buffer.toString('utf-8');
+      const records: any[] = [];
       let importedCount = 0;
+
+      // Parse CSV using csv-parser
+      const csv = require('csv-parser');
+      const { Readable } = require('stream');
       
-      switch (entityType) {
-        case 'languages':
-          // Simulate importing sample language data
-          await storage.createLanguage({ code: 'ES', name: 'Spanish' });
-          await storage.createLanguage({ code: 'FR', name: 'French' });
-          importedCount = 2;
-          break;
-        case 'currencies':
-          // Simulate importing sample currency data
-          await storage.createCurrency({ isoCode: 'CAD', name: 'Canadian Dollar' });
-          await storage.createCurrency({ isoCode: 'AUD', name: 'Australian Dollar' });
-          importedCount = 2;
-          break;
-        default:
-          importedCount = 0;
+      await new Promise((resolve, reject) => {
+        Readable.from(csvContent)
+          .pipe(csv())
+          .on('data', (data: any) => {
+            // Clean up the data by trimming whitespace from keys and values
+            const cleanData: any = {};
+            Object.keys(data).forEach(key => {
+              const cleanKey = key.trim();
+              const cleanValue = data[key] ? data[key].toString().trim() : '';
+              if (cleanValue) {
+                cleanData[cleanKey] = cleanValue;
+              }
+            });
+            
+            if (Object.keys(cleanData).length > 0) {
+              records.push(cleanData);
+            }
+          })
+          .on('end', resolve)
+          .on('error', reject);
+      });
+
+      // Process records based on entity type
+      for (const record of records) {
+        try {
+          switch (entityType) {
+            case 'gameProviders':
+              if (record.code && record.name) {
+                await storage.createGameProvider({ code: record.code, name: record.name });
+                importedCount++;
+              }
+              break;
+            case 'languages':
+              if (record.code && record.name) {
+                await storage.createLanguage({ code: record.code, name: record.name });
+                importedCount++;
+              }
+              break;
+            case 'currencies':
+              if (record.isoCode && record.name) {
+                await storage.createCurrency({ isoCode: record.isoCode, name: record.name });
+                importedCount++;
+              }
+              break;
+            case 'contentTypes':
+              if (record.name) {
+                await storage.createContentType({ name: record.name });
+                importedCount++;
+              }
+              break;
+            case 'platforms':
+              if (record.code && record.name) {
+                await storage.createPlatform({ code: record.code, name: record.name });
+                importedCount++;
+              }
+              break;
+            case 'endpoints':
+              if (record.url && record.description && record.providerId) {
+                await storage.createEndpoint({ 
+                  url: record.url, 
+                  description: record.description, 
+                  providerId: parseInt(record.providerId) 
+                });
+                importedCount++;
+              }
+              break;
+          }
+        } catch (error) {
+          console.warn(`Failed to import record:`, record, error);
+        }
       }
 
       await logAudit("BULK_IMPORT", entityType, req.session.user?.email || "unknown", `Bulk imported ${importedCount} ${entityType} records`);
       
       res.json({ 
         message: "Bulk import completed successfully", 
-        imported: importedCount
+        imported: importedCount,
+        total: records.length
       });
     } catch (error: any) {
+      console.error('Bulk import error:', error);
       res.status(400).json({ message: error.message });
     }
   });
