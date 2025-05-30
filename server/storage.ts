@@ -161,6 +161,7 @@ export class MemStorage implements IStorage {
     this.currencies.set(2, { id: 2, isoCode: "EUR", name: "Euro" });
     this.currencies.set(3, { id: 3, isoCode: "GBP", name: "British Pound" });
     this.currencies.set(4, { id: 4, isoCode: "AUD", name: "Australian Dollar" });
+    this.currencies.set(5, { id: 5, isoCode: "BRL", name: "Brazilian Real" });
 
     // Content Types
     this.contentTypes.set(1, { id: 1, name: "Game" });
@@ -266,6 +267,27 @@ export class MemStorage implements IStorage {
       baseUrl: "https://api.aud2.com",
       playerID: "AUD_PLAYER002",
       agentID: "AUD_AGENT002",
+      createdAt: new Date()
+    });
+
+    // Add BRL currency account for testing
+    this.accounts.set(5, {
+      id: 5,
+      accountName: "BRL_Player_001",
+      accountAgent: "BRL_Agent",
+      accountAgentClient: "brl_client",
+      currency: "BRL",
+      endpointId: 2,
+      dataCenter: "JPP3",
+      gameProviderID: "SMG",
+      accountType: "Real",
+      dc: "JPP3",
+      mgPlayerID: "BRL001",
+      registeredCasinoID: "BRL_REG001",
+      networkID: "BRL_NET001",
+      baseUrl: "https://api.brl.com",
+      playerID: "BRL_PLAYER001",
+      agentID: "BRL_AGENT001",
       createdAt: new Date()
     });
   }
@@ -374,6 +396,7 @@ export class MemStorage implements IStorage {
     dc?: string;
   }): Promise<Account[]> {
     return Array.from(this.accounts.values()).filter(account => {
+      // Filter by currency: match the currency field value from the accounts table
       if (filters.currency && account.currency !== filters.currency) return false;
       if (filters.endpointId && account.endpointId !== filters.endpointId) return false;
       if (filters.dataCenter && account.dataCenter !== filters.dataCenter) return false;

@@ -77,7 +77,6 @@ const entityConfigs: EntityConfig[] = [
     displayName: 'Endpoints',
     fields: [
       { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'providerId', label: 'Provider ID', type: 'number', required: true },
       { key: 'dataCenter', label: 'Data Center', type: 'select', required: true, options: [
         { value: 'JPP2', label: 'JPP2' },
         { value: 'JPP3', label: 'JPP3' }
@@ -500,6 +499,7 @@ export default function DataManagement() {
                       <SelectItem value="EUR">EUR</SelectItem>
                       <SelectItem value="GBP">GBP</SelectItem>
                       <SelectItem value="AUD">AUD</SelectItem>
+                      <SelectItem value="BRL">BRL</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
