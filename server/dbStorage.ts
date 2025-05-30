@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { db } from "./db";
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
@@ -95,10 +95,31 @@ export class DatabaseStorage implements IStorage {
     currency?: string;
     provider?: string;
     endpoint?: string;
+    endpointId?: number;
+    dataCenter?: string;
     dc?: string;
   }): Promise<Account[]> {
     let query = db.select().from(accounts);
-    // Add filtering logic here based on filters
+    
+    const conditions = [];
+    if (filters.currency) {
+      conditions.push(eq(accounts.currency, filters.currency));
+    }
+    if (filters.endpointId) {
+      conditions.push(eq(accounts.endpointId, filters.endpointId));
+    }
+    if (filters.dataCenter) {
+      conditions.push(eq(accounts.dataCenter, filters.dataCenter));
+    }
+    // Keep legacy dc field for backward compatibility
+    if (filters.dc) {
+      conditions.push(eq(accounts.dc, filters.dc));
+    }
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
     return await query;
   }
 

@@ -538,7 +538,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Endpoints routes
   app.get("/api/data/endpoints", requireAuth, requireRole(["admin"]), async (req, res) => {
     const providerId = req.query.providerId ? parseInt(req.query.providerId as string) : undefined;
-    const endpoints = await storage.getEndpoints(providerId);
+    const dataCenter = req.query.dataCenter as string;
+    const endpoints = await storage.getEndpoints(providerId, dataCenter);
     res.json(endpoints);
   });
 
