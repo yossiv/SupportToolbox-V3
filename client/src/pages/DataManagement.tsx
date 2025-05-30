@@ -77,7 +77,7 @@ const entityConfigs: EntityConfig[] = [
     displayName: 'Endpoints',
     fields: [
       { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'providerId', label: 'Provider', type: 'select', required: true, options: [] },
+      { key: 'providerId', label: 'Provider ID', type: 'number', required: true },
       { key: 'dataCenter', label: 'Data Center', type: 'select', required: true, options: [
         { value: 'JPP2', label: 'JPP2' },
         { value: 'JPP3', label: 'JPP3' }
@@ -147,19 +147,23 @@ export default function DataManagement() {
   const [selectedProvider, setSelectedProvider] = useState<string>("");
   const [selectedEndpoint, setSelectedEndpoint] = useState<string>("");
 
+  // Fetch providers for cascade view and endpoint dropdowns
+  const { data: providers } = useQuery({
+    queryKey: ["/api/data/game-providers"],
+    enabled: showCascadeView || activeTab === 'endpoints',
+  });
+
+  // Fetch all endpoints for account dropdowns
+  const { data: allEndpoints } = useQuery({
+    queryKey: ["/api/data/endpoints"],
+    enabled: activeTab === 'accounts',
+  });
+
   // Get current config and populate dynamic options
   const currentConfig = entityConfigs.find(config => config.name === activeTab)!;
   
-  // Update field options dynamically
-  if (currentConfig) {
-    const providerField = currentConfig.fields.find(f => f.key === 'providerId');
-    if (providerField && providers) {
-      providerField.options = providers.map((p: any) => ({
-        value: p.id.toString(),
-        label: p.name
-      }));
-    }
-    
+  // Update field options dynamically for endpoint dropdowns only
+  if (currentConfig && activeTab === 'accounts') {
     const endpointField = currentConfig.fields.find(f => f.key === 'endpointId');
     if (endpointField && allEndpoints) {
       endpointField.options = allEndpoints.map((e: any) => ({
@@ -179,18 +183,6 @@ export default function DataManagement() {
       if (!response.ok) throw new Error('Failed to fetch data');
       return response.json();
     },
-  });
-
-  // Fetch providers for cascade view and endpoint dropdowns
-  const { data: providers } = useQuery({
-    queryKey: ["/api/data/game-providers"],
-    enabled: showCascadeView || activeTab === 'endpoints',
-  });
-
-  // Fetch all endpoints for account dropdowns
-  const { data: allEndpoints } = useQuery({
-    queryKey: ["/api/data/endpoints"],
-    enabled: activeTab === 'accounts',
   });
 
   // Fetch endpoints for selected provider and data center

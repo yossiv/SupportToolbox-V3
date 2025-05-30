@@ -34,6 +34,8 @@ export interface IStorage {
     currency?: string;
     provider?: string;
     endpoint?: string;
+    endpointId?: number;
+    dataCenter?: string;
     dc?: string;
   }): Promise<Account[]>;
   getAccount(id: number): Promise<Account | undefined>;
@@ -190,6 +192,8 @@ export class MemStorage implements IStorage {
       accountAgent: "TestAgent",
       accountAgentClient: "client_123",
       currency: "USD",
+      endpointId: 1,
+      dataCenter: "JPP2",
       gameProviderID: "PRA",
       accountType: "Real",
       dc: "TNG",
@@ -199,6 +203,27 @@ export class MemStorage implements IStorage {
       baseUrl: "https://api.test.com",
       playerID: "PLAYER001",
       agentID: "AGENT001",
+      createdAt: new Date()
+    });
+    
+    // Add more sample accounts with different currencies
+    this.accounts.set(2, {
+      id: 2,
+      accountName: "TestPlayer002",
+      accountAgent: "TestAgent2",
+      accountAgentClient: "client_456",
+      currency: "EUR",
+      endpointId: 2,
+      dataCenter: "JPP3",
+      gameProviderID: "SMG",
+      accountType: "Real",
+      dc: "JPP3",
+      mgPlayerID: "MG002",
+      registeredCasinoID: "REG002",
+      networkID: "NET002",
+      baseUrl: "https://api.test2.com",
+      playerID: "PLAYER002",
+      agentID: "AGENT002",
       createdAt: new Date()
     });
   }
@@ -302,12 +327,15 @@ export class MemStorage implements IStorage {
     currency?: string;
     provider?: string;
     endpoint?: string;
+    endpointId?: number;
+    dataCenter?: string;
     dc?: string;
   }): Promise<Account[]> {
     return Array.from(this.accounts.values()).filter(account => {
       if (filters.currency && account.currency !== filters.currency) return false;
+      if (filters.endpointId && account.endpointId !== filters.endpointId) return false;
+      if (filters.dataCenter && account.dataCenter !== filters.dataCenter) return false;
       if (filters.dc && account.dc !== filters.dc) return false;
-      // Add more filter logic as needed
       return true;
     });
   }
