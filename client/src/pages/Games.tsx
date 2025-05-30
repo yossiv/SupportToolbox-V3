@@ -44,8 +44,7 @@ export default function Games() {
   });
 
   const { data: endpoints } = useQuery({
-    queryKey: ["/api/endpoints", selectedProvider],
-    enabled: !!selectedProvider && (selectedProvider === "SMG" || selectedProvider === "UPG"),
+    queryKey: ["/api/endpoints", dataCenterToggle ? "JPP2" : "JPP3"],
   });
 
   const { data: currencies } = useQuery({
@@ -72,7 +71,7 @@ export default function Games() {
   });
 
   const { data: accounts } = useQuery({
-    queryKey: ["/api/accounts", selectedCurrency, selectedProvider, selectedEndpoint, dataCenterToggle ? "JPP2" : "TNG"],
+    queryKey: ["/api/accounts", { currency: selectedCurrency }],
     enabled: !!selectedCurrency,
   });
 
@@ -379,62 +378,42 @@ export default function Games() {
               </div>
             </div>
 
-            {/* Provider and Game Section */}
-            {shouldShowGameFields && (
-              <div className="space-y-4">
+            {/* Endpoint and Game Section */}
+            <div className="space-y-4">
+              <div>
+                <Label className="block text-sm font-medium text-slate-700 mb-2">Endpoint</Label>
+                <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select Endpoint" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {endpoints?.map((endpoint: any) => (
+                      <SelectItem key={endpoint.id} value={endpoint.id.toString()}>
+                        {endpoint.description}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {shouldShowGameFields && !shouldHideGameFields && (
                 <div>
-                  <Label className="block text-sm font-medium text-slate-700 mb-2">Provider</Label>
-                  <Select value={selectedProvider} onValueChange={setSelectedProvider}>
+                  <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
+                  <Select value={gameCode} onValueChange={setGameCode}>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Provider" />
+                      <SelectValue placeholder="Search or select game..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {gameProviders?.map((provider: any) => (
-                        <SelectItem key={provider.id} value={provider.name}>
-                          {provider.name}
+                      {games?.map((game: any) => (
+                        <SelectItem key={game.id} value={game.gameCode}>
+                          {game.gameName} ({game.gameCode})
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-
-                {shouldShowEndpoint && (
-                  <div>
-                    <Label className="block text-sm font-medium text-slate-700 mb-2">Endpoint</Label>
-                    <Select value={selectedEndpoint} onValueChange={setSelectedEndpoint}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select Endpoint" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {endpoints?.map((endpoint: any) => (
-                          <SelectItem key={endpoint.id} value={endpoint.id.toString()}>
-                            {endpoint.description}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-
-                {!shouldHideGameFields && (
-                  <div>
-                    <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
-                    <Select value={gameCode} onValueChange={setGameCode}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Search or select game..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {games?.map((game: any) => (
-                          <SelectItem key={game.id} value={game.gameCode}>
-                            {game.gameName} ({game.gameCode})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Currency and Account - Switched positions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
