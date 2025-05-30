@@ -160,6 +160,7 @@ export class MemStorage implements IStorage {
     this.currencies.set(1, { id: 1, isoCode: "USD", name: "US Dollar" });
     this.currencies.set(2, { id: 2, isoCode: "EUR", name: "Euro" });
     this.currencies.set(3, { id: 3, isoCode: "GBP", name: "British Pound" });
+    this.currencies.set(4, { id: 4, isoCode: "AUD", name: "Australian Dollar" });
 
     // Content Types
     this.contentTypes.set(1, { id: 1, name: "Game" });
@@ -224,6 +225,47 @@ export class MemStorage implements IStorage {
       baseUrl: "https://api.test2.com",
       playerID: "PLAYER002",
       agentID: "AGENT002",
+      createdAt: new Date()
+    });
+
+    // Add AUD currency accounts for testing
+    this.accounts.set(3, {
+      id: 3,
+      accountName: "AUD_Player_001",
+      accountAgent: "AUD_Agent",
+      accountAgentClient: "aud_client",
+      currency: "AUD",
+      endpointId: 1,
+      dataCenter: "JPP2",
+      gameProviderID: "SMG",
+      accountType: "Real",
+      dc: "JPP2",
+      mgPlayerID: "AUD001",
+      registeredCasinoID: "AUD_REG001",
+      networkID: "AUD_NET001",
+      baseUrl: "https://api.aud.com",
+      playerID: "AUD_PLAYER001",
+      agentID: "AUD_AGENT001",
+      createdAt: new Date()
+    });
+
+    this.accounts.set(4, {
+      id: 4,
+      accountName: "AUD_Player_002",
+      accountAgent: "AUD_Agent2",
+      accountAgentClient: "aud_client2",
+      currency: "AUD",
+      endpointId: 3,
+      dataCenter: "JPP2",
+      gameProviderID: "PRA",
+      accountType: "Real",
+      dc: "JPP2",
+      mgPlayerID: "AUD002",
+      registeredCasinoID: "AUD_REG002",
+      networkID: "AUD_NET002",
+      baseUrl: "https://api.aud2.com",
+      playerID: "AUD_PLAYER002",
+      agentID: "AUD_AGENT002",
       createdAt: new Date()
     });
   }
