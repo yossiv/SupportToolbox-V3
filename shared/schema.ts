@@ -62,7 +62,6 @@ export const endpoints = pgTable("endpoints", {
   providerId: integer("provider_id").references(() => gameProviders.id),
   dataCenter: text("data_center"), // JPP2 or JPP3
   description: text("description").notNull(),
-  url: text("url").notNull(),
 });
 
 export const currencies = pgTable("currencies", {
