@@ -26,9 +26,11 @@ export const accounts = pgTable("accounts", {
   accountAgent: text("account_agent"),
   accountAgentClient: text("account_agent_client"),
   currency: text("currency").notNull(),
+  endpointId: integer("endpoint_id").references(() => endpoints.id),
+  dataCenter: text("data_center"), // JPP2 or JPP3
   gameProviderID: text("game_provider_id"),
   accountType: text("account_type"),
-  dc: text("dc"), // data center
+  dc: text("dc"), // legacy field - keep for backward compatibility
   mgPlayerID: text("mg_player_id"),
   registeredCasinoID: text("registered_casino_id"),
   networkID: text("network_id"),
@@ -58,6 +60,7 @@ export const gameProviders = pgTable("game_providers", {
 export const endpoints = pgTable("endpoints", {
   id: serial("id").primaryKey(),
   providerId: integer("provider_id").references(() => gameProviders.id),
+  dataCenter: text("data_center"), // JPP2 or JPP3
   description: text("description").notNull(),
   url: text("url").notNull(),
 });

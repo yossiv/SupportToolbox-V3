@@ -159,11 +159,22 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  async getEndpoints(providerId?: number): Promise<Endpoint[]> {
+  async getEndpoints(providerId?: number, dataCenter?: string): Promise<Endpoint[]> {
+    let query = db.select().from(endpoints);
+    
+    const conditions = [];
     if (providerId) {
-      return await db.select().from(endpoints).where(eq(endpoints.providerId, providerId));
+      conditions.push(eq(endpoints.providerId, providerId));
     }
-    return await db.select().from(endpoints);
+    if (dataCenter) {
+      conditions.push(eq(endpoints.dataCenter, dataCenter));
+    }
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
+    return await query;
   }
 
   async getEndpoint(id: number): Promise<Endpoint | undefined> {
