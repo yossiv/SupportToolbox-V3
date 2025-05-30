@@ -78,7 +78,11 @@ const entityConfigs: EntityConfig[] = [
     fields: [
       { key: 'url', label: 'Endpoint URL', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'providerId', label: 'Provider ID', type: 'number', required: true }
+      { key: 'providerId', label: 'Provider ID', type: 'number', required: true },
+      { key: 'dataCenter', label: 'Data Center', type: 'select', required: true, options: [
+        { value: 'JPP2', label: 'JPP2' },
+        { value: 'JPP3', label: 'JPP3' }
+      ]}
     ]
   },
   {
@@ -153,27 +157,30 @@ export default function DataManagement() {
     enabled: showCascadeView,
   });
 
-  // Fetch endpoints for selected provider
+  // Fetch endpoints for selected provider and data center
   const { data: endpoints } = useQuery({
-    queryKey: ["/api/data/endpoints", selectedProvider],
+    queryKey: ["/api/data/endpoints", selectedProvider, selectedDataCenter],
     queryFn: async () => {
-      const response = await fetch(`/api/data/endpoints?providerId=${selectedProvider}`, {
+      const params = new URLSearchParams();
+      if (selectedProvider) params.append('providerId', selectedProvider);
+      if (selectedDataCenter) params.append('dataCenter', selectedDataCenter);
+      
+      const response = await fetch(`/api/data/endpoints?${params.toString()}`, {
         credentials: "include",
       });
       if (!response.ok) throw new Error('Failed to fetch endpoints');
       return response.json();
     },
-    enabled: showCascadeView && !!selectedProvider,
+    enabled: showCascadeView && (!!selectedProvider || !!selectedDataCenter),
   });
 
-  // Fetch filtered accounts
+  // Fetch filtered accounts based on data center, endpoint, and currency
   const { data: filteredAccounts } = useQuery({
-    queryKey: ["/api/data/accounts", selectedDataCenter, selectedProvider, selectedEndpoint],
+    queryKey: ["/api/data/accounts", selectedDataCenter, selectedEndpoint],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (selectedDataCenter) params.append('dc', selectedDataCenter);
-      if (selectedProvider) params.append('provider', selectedProvider);
-      if (selectedEndpoint) params.append('endpoint', selectedEndpoint);
+      if (selectedDataCenter) params.append('dataCenter', selectedDataCenter);
+      if (selectedEndpoint) params.append('endpointId', selectedEndpoint);
       
       const response = await fetch(`/api/data/accounts?${params.toString()}`, {
         credentials: "include",
@@ -181,7 +188,7 @@ export default function DataManagement() {
       if (!response.ok) throw new Error('Failed to fetch accounts');
       return response.json();
     },
-    enabled: showCascadeView && (!!selectedDataCenter || !!selectedProvider || !!selectedEndpoint),
+    enabled: showCascadeView && (!!selectedDataCenter || !!selectedEndpoint),
   });
 
   // Create mutation

@@ -57,7 +57,7 @@ export interface IStorage {
   updateGameProvider(id: number, data: Partial<GameProvider>): Promise<GameProvider | undefined>;
   deleteGameProvider(id: number): Promise<boolean>;
   
-  getEndpoints(providerId?: number): Promise<Endpoint[]>;
+  getEndpoints(providerId?: number, dataCenter?: string): Promise<Endpoint[]>;
   getEndpoint(id: number): Promise<Endpoint | undefined>;
   createEndpoint(data: Omit<Endpoint, 'id'>): Promise<Endpoint>;
   updateEndpoint(id: number, data: Partial<Endpoint>): Promise<Endpoint | undefined>;
