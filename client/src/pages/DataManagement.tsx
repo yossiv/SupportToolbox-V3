@@ -76,9 +76,8 @@ const entityConfigs: EntityConfig[] = [
     endpoint: '/api/data/endpoints',
     displayName: 'Endpoints',
     fields: [
-      { key: 'url', label: 'Endpoint URL', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'providerId', label: 'Provider ID', type: 'number', required: true },
+      { key: 'providerId', label: 'Provider', type: 'select', required: true, options: [] },
       { key: 'dataCenter', label: 'Data Center', type: 'select', required: true, options: [
         { value: 'JPP2', label: 'JPP2' },
         { value: 'JPP3', label: 'JPP3' }
@@ -109,12 +108,23 @@ const entityConfigs: EntityConfig[] = [
     displayName: 'Player Accounts',
     fields: [
       { key: 'accountName', label: 'Account Name', type: 'text', required: true },
+      { key: 'accountAgent', label: 'Account Agent', type: 'text' },
+      { key: 'accountAgentClient', label: 'Account Agent Client', type: 'text' },
       { key: 'currency', label: 'Currency', type: 'text', required: true },
-      { key: 'accountAgent', label: 'Agent', type: 'text' },
-      { key: 'dc', label: 'Data Center', type: 'select', options: [
-        { value: 'TNG', label: 'TNG' },
-        { value: 'JPP2', label: 'JPP2' }
-      ]}
+      { key: 'endpointId', label: 'Endpoint', type: 'select', options: [] },
+      { key: 'dataCenter', label: 'Data Center', type: 'select', options: [
+        { value: 'JPP2', label: 'JPP2' },
+        { value: 'JPP3', label: 'JPP3' }
+      ] },
+      { key: 'gameProviderID', label: 'Game Provider ID', type: 'text' },
+      { key: 'accountType', label: 'Account Type', type: 'text' },
+      { key: 'dc', label: 'DC (Legacy)', type: 'text' },
+      { key: 'mgPlayerID', label: 'MG Player ID', type: 'text' },
+      { key: 'registeredCasinoID', label: 'Registered Casino ID', type: 'text' },
+      { key: 'networkID', label: 'Network ID', type: 'text' },
+      { key: 'baseUrl', label: 'Base URL', type: 'text' },
+      { key: 'playerID', label: 'Player ID', type: 'text' },
+      { key: 'agentID', label: 'Agent ID', type: 'text' }
     ]
   }
 ];
@@ -137,7 +147,27 @@ export default function DataManagement() {
   const [selectedProvider, setSelectedProvider] = useState<string>("");
   const [selectedEndpoint, setSelectedEndpoint] = useState<string>("");
 
+  // Get current config and populate dynamic options
   const currentConfig = entityConfigs.find(config => config.name === activeTab)!;
+  
+  // Update field options dynamically
+  if (currentConfig) {
+    const providerField = currentConfig.fields.find(f => f.key === 'providerId');
+    if (providerField && providers) {
+      providerField.options = providers.map((p: any) => ({
+        value: p.id.toString(),
+        label: p.name
+      }));
+    }
+    
+    const endpointField = currentConfig.fields.find(f => f.key === 'endpointId');
+    if (endpointField && allEndpoints) {
+      endpointField.options = allEndpoints.map((e: any) => ({
+        value: e.id.toString(),
+        label: e.description
+      }));
+    }
+  }
 
   // Fetch data for current entity
   const { data: entityData, isLoading } = useQuery({
@@ -151,10 +181,16 @@ export default function DataManagement() {
     },
   });
 
-  // Fetch providers for cascade view
+  // Fetch providers for cascade view and endpoint dropdowns
   const { data: providers } = useQuery({
     queryKey: ["/api/data/game-providers"],
-    enabled: showCascadeView,
+    enabled: showCascadeView || activeTab === 'endpoints',
+  });
+
+  // Fetch all endpoints for account dropdowns
+  const { data: allEndpoints } = useQuery({
+    queryKey: ["/api/data/endpoints"],
+    enabled: activeTab === 'accounts',
   });
 
   // Fetch endpoints for selected provider and data center
