@@ -149,10 +149,10 @@ export class MemStorage implements IStorage {
     this.gameProviders.set(5, { id: 5, code: "PRA", name: "Pragmatic Play" });
 
     // Endpoints
-    this.endpoints.set(1, { id: 1, providerId: 2, description: "Production Endpoint", url: "https://api.smg.prod" });
-    this.endpoints.set(2, { id: 2, providerId: 2, description: "Staging Endpoint", url: "https://api.smg.staging" });
-    this.endpoints.set(3, { id: 3, providerId: 3, description: "Production Endpoint", url: "https://api.upg.prod" });
-    this.endpoints.set(4, { id: 4, providerId: 3, description: "Staging Endpoint", url: "https://api.upg.staging" });
+    this.endpoints.set(1, { id: 1, providerId: 2, dataCenter: "JPP2", description: "SMG Production Endpoint" });
+    this.endpoints.set(2, { id: 2, providerId: 2, dataCenter: "JPP3", description: "SMG Staging Endpoint" });
+    this.endpoints.set(3, { id: 3, providerId: 3, dataCenter: "JPP2", description: "UPG Production Endpoint" });
+    this.endpoints.set(4, { id: 4, providerId: 3, dataCenter: "JPP3", description: "UPG Staging Endpoint" });
 
     // Currencies
     this.currencies.set(1, { id: 1, isoCode: "USD", name: "US Dollar" });
