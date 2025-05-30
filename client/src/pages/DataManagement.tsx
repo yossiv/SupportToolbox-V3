@@ -202,13 +202,17 @@ export default function DataManagement() {
     enabled: showCascadeView && (!!selectedProvider || !!selectedDataCenter),
   });
 
+  // Add state for currency selection
+  const [selectedCurrency, setSelectedCurrency] = useState<string>("");
+
   // Fetch filtered accounts based on data center, endpoint, and currency
   const { data: filteredAccounts } = useQuery({
-    queryKey: ["/api/data/accounts", selectedDataCenter, selectedEndpoint],
+    queryKey: ["/api/data/accounts", selectedDataCenter, selectedEndpoint, selectedCurrency],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedDataCenter) params.append('dataCenter', selectedDataCenter);
       if (selectedEndpoint) params.append('endpointId', selectedEndpoint);
+      if (selectedCurrency) params.append('currency', selectedCurrency);
       
       const response = await fetch(`/api/data/accounts?${params.toString()}`, {
         credentials: "include",
@@ -216,7 +220,7 @@ export default function DataManagement() {
       if (!response.ok) throw new Error('Failed to fetch accounts');
       return response.json();
     },
-    enabled: showCascadeView && (!!selectedDataCenter || !!selectedEndpoint),
+    enabled: showCascadeView && (!!selectedDataCenter || !!selectedEndpoint || !!selectedCurrency),
   });
 
   // Create mutation
@@ -481,6 +485,21 @@ export default function DataManagement() {
                           {endpoint.description}
                         </SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium mb-2">Currency</Label>
+                  <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Currency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="EUR">EUR</SelectItem>
+                      <SelectItem value="GBP">GBP</SelectItem>
+                      <SelectItem value="AUD">AUD</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
