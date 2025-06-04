@@ -9,6 +9,7 @@ import {
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import multer from "multer";
+import crypto from "crypto";
 
 const MemoryStoreSession = MemoryStore(session);
 
@@ -179,7 +180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate secure reset token
-      const resetToken = require('crypto').randomBytes(32).toString('hex');
+      const resetToken = crypto.randomBytes(32).toString('hex');
       const expires = Date.now() + (15 * 60 * 1000); // 15 minutes expiry
       
       // Store token with expiration
