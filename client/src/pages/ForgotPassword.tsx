@@ -14,22 +14,12 @@ const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
 });
 
-const resetPasswordSchema = z.object({
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
-type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export default function ForgotPassword() {
-  const [step, setStep] = useState<"request" | "reset" | "success">("request");
+  const [step, setStep] = useState<"request" | "success">("request");
   const [error, setError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
-  const [resetData, setResetData] = useState<{ email: string; resetToken: string } | null>(null);
 
   const forgotForm = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -111,12 +101,12 @@ export default function ForgotPassword() {
           <CardHeader className="text-center">
             <CheckCircle className="text-green-500 text-4xl mb-4 mx-auto" />
             <CardTitle className="text-2xl font-bold text-slate-900">Request Submitted</CardTitle>
-            <p className="text-slate-600 mt-2">Your password reset request has been received</p>
+            <p className="text-slate-600 mt-2">Check your email for reset instructions</p>
           </CardHeader>
           <CardContent>
             <div className="text-center">
               <p className="text-slate-600 mb-6">
-                For security reasons, please contact your administrator to reset your password. Your request has been logged for security audit purposes.
+                If an account exists with that email address, you will receive password reset instructions within a few minutes. Please check your email and follow the instructions to reset your password.
               </p>
               <Link href="/login">
                 <Button className="w-full bg-primary text-white hover:bg-primary/90">
