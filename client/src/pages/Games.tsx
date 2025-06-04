@@ -30,6 +30,7 @@ export default function Games() {
   const [selectedLanguage, setSelectedLanguage] = useState("en-US");
   const [gameCode, setGameCode] = useState("");
   const [gameSearchOpen, setGameSearchOpen] = useState(false);
+  const [gameSearchValue, setGameSearchValue] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
   const [agentFields, setAgentFields] = useState({
     agent: "",
@@ -72,6 +73,13 @@ export default function Games() {
     queryKey: ["/api/games", selectedProvider],
     enabled: !!selectedProvider,
   });
+
+  // Filter games based on search value
+  const filteredGames = games?.filter((game: any) => {
+    if (!gameSearchValue) return true;
+    return game.gameName.toLowerCase().includes(gameSearchValue.toLowerCase()) ||
+           game.gameCode.toLowerCase().includes(gameSearchValue.toLowerCase());
+  }) || [];
 
   const { data: accounts } = useQuery({
     queryKey: ["/api/accounts", { currency: selectedCurrency }],
@@ -411,23 +419,28 @@ export default function Games() {
                         className="w-full justify-between"
                       >
                         {gameCode
-                          ? games?.find((game: any) => game.gameCode === gameCode)?.gameName
+                          ? filteredGames.find((game: any) => game.gameCode === gameCode)?.gameName
                           : "Search or select game..."}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0">
                       <Command>
-                        <CommandInput placeholder="Search games..." />
-                        <CommandEmpty>No game found.</CommandEmpty>
+                        <CommandInput 
+                          placeholder="Search games..." 
+                          value={gameSearchValue}
+                          onValueChange={setGameSearchValue}
+                        />
+                        <CommandEmpty>No game found matching "{gameSearchValue}".</CommandEmpty>
                         <CommandGroup className="max-h-64 overflow-auto">
-                          {games?.map((game: any) => (
+                          {filteredGames.map((game: any) => (
                             <CommandItem
                               key={game.id}
-                              value={`${game.gameName} ${game.gameCode}`}
+                              value={game.gameCode}
                               onSelect={() => {
                                 setGameCode(game.gameCode);
                                 setGameSearchOpen(false);
+                                setGameSearchValue("");
                               }}
                             >
                               <Check
