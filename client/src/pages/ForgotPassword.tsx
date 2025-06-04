@@ -20,6 +20,7 @@ export default function ForgotPassword() {
   const [step, setStep] = useState<"request" | "success">("request");
   const [error, setError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [resetData, setResetData] = useState<{ resetToken?: string; resetUrl?: string } | null>(null);
 
   const forgotForm = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -46,7 +47,14 @@ export default function ForgotPassword() {
         throw new Error(result.message);
       }
 
-      // Show success message - no token functionality for security
+      // Store reset data if provided (fallback when email fails)
+      if (result.resetToken || result.resetUrl) {
+        setResetData({
+          resetToken: result.resetToken,
+          resetUrl: result.resetUrl
+        });
+      }
+
       setStep("success");
     } catch (err: any) {
       setError(err.message);
@@ -68,11 +76,34 @@ export default function ForgotPassword() {
           </CardHeader>
           <CardContent>
             <div className="text-center">
-              <p className="text-slate-600 mb-6">
-                If an account exists with that email address, you will receive password reset instructions within a few minutes. Please check your email and follow the instructions to reset your password.
-              </p>
+              {resetData?.resetToken ? (
+                <div className="space-y-4">
+                  <p className="text-slate-600 mb-4">
+                    Email delivery is currently unavailable. Use the information below to reset your password:
+                  </p>
+                  <div className="bg-slate-50 p-4 rounded-lg border">
+                    <p className="text-sm text-slate-600 mb-2">Reset Token:</p>
+                    <code className="bg-slate-100 px-2 py-1 rounded text-sm break-all">
+                      {resetData.resetToken}
+                    </code>
+                  </div>
+                  {resetData.resetUrl && (
+                    <div className="mt-4">
+                      <Link href={resetData.resetUrl}>
+                        <Button className="w-full bg-primary text-white hover:bg-primary/90 mb-3">
+                          Reset Password Now
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-slate-600 mb-6">
+                  If an account exists with that email address, you will receive password reset instructions within a few minutes. Please check your email and follow the instructions to reset your password.
+                </p>
+              )}
               <Link href="/login">
-                <Button className="w-full bg-primary text-white hover:bg-primary/90">
+                <Button variant="outline" className="w-full">
                   Return to Login
                 </Button>
               </Link>
