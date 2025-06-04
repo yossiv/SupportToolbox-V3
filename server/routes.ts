@@ -814,7 +814,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Accounts routes
   app.get("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
-    const { dc, provider, endpoint, dataCenter, endpointId } = req.query;
+    const { dc, provider, endpoint, dataCenter, endpointId, currency } = req.query;
     const filters: any = {};
     
     if (dc) filters.dc = dc as string;
@@ -822,6 +822,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (endpoint) filters.endpoint = endpoint as string;
     if (dataCenter) filters.dataCenter = dataCenter as string;
     if (endpointId) filters.endpointId = parseInt(endpointId as string);
+    if (currency) filters.currency = currency as string;
     
     if (Object.keys(filters).length > 0) {
       const accounts = await storage.getAccountsByFilters(filters);
