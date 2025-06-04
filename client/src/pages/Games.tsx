@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, ExternalLink, Copy, Plus, Minus, Play, Scale3d, Info } from "lucide-react";
+import { Loader2, ExternalLink, Copy, Plus, Minus, Play, Scale3d, Info, Check, ChevronsUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/components/AuthProvider";
 import { DebugConsole } from "@/components/DebugConsole";
@@ -27,6 +29,7 @@ export default function Games() {
   // Launch type field removed per user request
   const [selectedLanguage, setSelectedLanguage] = useState("en-US");
   const [gameCode, setGameCode] = useState("");
+  const [gameSearchOpen, setGameSearchOpen] = useState(false);
   const [showAgentFields, setShowAgentFields] = useState(false);
   const [agentFields, setAgentFields] = useState({
     agent: "",
@@ -399,18 +402,46 @@ export default function Games() {
               {shouldShowGameFields && !shouldHideGameFields && (
                 <div>
                   <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
-                  <Select value={gameCode} onValueChange={setGameCode}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Search or select game..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {games?.map((game: any) => (
-                        <SelectItem key={game.id} value={game.gameCode}>
-                          {game.gameName} ({game.gameCode})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Popover open={gameSearchOpen} onOpenChange={setGameSearchOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={gameSearchOpen}
+                        className="w-full justify-between"
+                      >
+                        {gameCode
+                          ? games?.find((game: any) => game.gameCode === gameCode)?.gameName
+                          : "Search or select game..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search games..." />
+                        <CommandEmpty>No game found.</CommandEmpty>
+                        <CommandGroup className="max-h-64 overflow-auto">
+                          {games?.map((game: any) => (
+                            <CommandItem
+                              key={game.id}
+                              value={`${game.gameName} ${game.gameCode}`}
+                              onSelect={() => {
+                                setGameCode(game.gameCode);
+                                setGameSearchOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={`mr-2 h-4 w-4 ${
+                                  gameCode === game.gameCode ? "opacity-100" : "opacity-0"
+                                }`}
+                              />
+                              {game.gameName} ({game.gameCode})
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               )}
             </div>
