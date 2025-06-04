@@ -225,7 +225,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Get base URL for reset link
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+      const host = req.get('host');
+      const baseUrl = `${protocol}://${host}`;
       
       // Try to send password reset email
       let emailSent = false;
