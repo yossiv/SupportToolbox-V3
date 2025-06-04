@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Link } from "wouter";
-import { Mail, AlertCircle, CheckCircle, ArrowLeft } from "lucide-react";
+import { Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { z } from "zod";
 
 const forgotPasswordSchema = z.object({
@@ -25,14 +25,6 @@ export default function ForgotPassword() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
       email: "",
-    },
-  });
-
-  const resetForm = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: {
-      newPassword: "",
-      confirmPassword: "",
     },
   });
 
@@ -63,36 +55,7 @@ export default function ForgotPassword() {
     }
   };
 
-  const onSubmitReset = async (data: ResetPasswordFormData) => {
-    if (!resetData) return;
-    
-    setIsLoading(true);
-    setError("");
-    
-    try {
-      const response = await fetch("/api/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          resetToken: resetData.resetToken,
-          newPassword: data.newPassword,
-        }),
-      });
 
-      const result = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(result.message);
-      }
-
-      setStep("success");
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   if (step === "success") {
     return (
@@ -120,89 +83,7 @@ export default function ForgotPassword() {
     );
   }
 
-  if (step === "reset") {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <Mail className="text-primary text-4xl mb-4 mx-auto" />
-            <CardTitle className="text-2xl font-bold text-slate-900">Reset Your Password</CardTitle>
-            <p className="text-slate-600 mt-2">Enter your new password below</p>
-            {resetData && (
-              <p className="text-sm text-slate-500 mt-2">
-                Reset token: <code className="bg-slate-100 px-2 py-1 rounded">{resetData.resetToken}</code>
-              </p>
-            )}
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={resetForm.handleSubmit(onSubmitReset)} className="space-y-6">
-              <div>
-                <Label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 mb-2">
-                  New Password
-                </Label>
-                <Input
-                  id="newPassword"
-                  type="password"
-                  placeholder="Enter new password (min 8 characters)"
-                  {...resetForm.register("newPassword")}
-                  className="w-full"
-                />
-                {resetForm.formState.errors.newPassword && (
-                  <p className="text-sm text-red-600 mt-1">
-                    {resetForm.formState.errors.newPassword.message}
-                  </p>
-                )}
-              </div>
 
-              <div>
-                <Label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700 mb-2">
-                  Confirm New Password
-                </Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="Confirm new password"
-                  {...resetForm.register("confirmPassword")}
-                  className="w-full"
-                />
-                {resetForm.formState.errors.confirmPassword && (
-                  <p className="text-sm text-red-600 mt-1">
-                    {resetForm.formState.errors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
-
-              {error && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
-              <Button 
-                type="submit" 
-                className="w-full bg-primary text-white hover:bg-primary/90"
-                disabled={isLoading}
-              >
-                {isLoading ? "Resetting Password..." : "Reset Password"}
-              </Button>
-            </form>
-
-            <div className="mt-6 text-center">
-              <Button 
-                variant="ghost" 
-                onClick={() => setStep("request")}
-                className="text-slate-600 hover:text-slate-800"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Email Entry
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
@@ -251,7 +132,6 @@ export default function ForgotPassword() {
           <div className="mt-6 text-center">
             <Link href="/login">
               <Button variant="ghost" className="text-slate-600 hover:text-slate-800">
-                <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Login
               </Button>
             </Link>
