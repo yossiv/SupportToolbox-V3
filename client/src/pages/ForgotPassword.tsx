@@ -89,7 +89,6 @@ export default function ForgotPassword() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          email: resetData.email,
           resetToken: resetData.resetToken,
           newPassword: data.newPassword,
         }),
