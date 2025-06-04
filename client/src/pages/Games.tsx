@@ -82,7 +82,18 @@ export default function Games() {
   }) || [];
 
   const { data: accounts } = useQuery({
-    queryKey: ["/api/accounts", { currency: selectedCurrency }],
+    queryKey: ["/api/data/accounts", selectedCurrency, dataCenterToggle ? "JPP2" : "JPP3"],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (selectedCurrency) params.append('currency', selectedCurrency);
+      params.append('dataCenter', dataCenterToggle ? "JPP2" : "JPP3");
+      
+      const response = await fetch(`/api/data/accounts?${params.toString()}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error('Failed to fetch accounts');
+      return response.json();
+    },
     enabled: !!selectedCurrency,
   });
 
