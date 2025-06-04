@@ -160,6 +160,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Forgot password functionality
+  app.post("/api/forgot-password", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Return success even if user doesn't exist for security
+        return res.json({ message: "If an account with that email exists, you will receive password reset instructions." });
+      }
+
+      // For development/demo purposes, we'll return a simple reset token
+      // In production, this would send an email with a secure token
+      const resetToken = Math.random().toString(36).substring(2, 15);
+      
+      // Store the reset token temporarily (in production, use database with expiration)
+      // For now, we'll just log it and return it for demo purposes
+      console.log(`Password reset token for ${email}: ${resetToken}`);
+      
+      await logAudit("RESET_REQUEST", "User", email, `Password reset requested`);
+
+      res.json({ 
+        message: "Password reset instructions sent to your email.",
+        // For demo purposes only - remove in production
+        resetToken: resetToken,
+        email: email
+      });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Reset password with token
+  app.post("/api/reset-password", async (req, res) => {
+    try {
+      const { email, resetToken, newPassword } = req.body;
+      
+      if (!email || !resetToken || !newPassword) {
+        return res.status(400).json({ message: "Email, reset token, and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid reset token" });
+      }
+
+      // In production, validate the reset token from database
+      // For demo purposes, we'll accept any token
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await storage.updateUserPassword(user.id, hashedPassword);
+
+      await logAudit("RESET_COMPLETE", "User", email, `Password reset completed`);
+
+      res.json({ message: "Password reset successful. You can now log in with your new password." });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
   // User management routes (Admin only)
   app.get("/api/users", requireAuth, requireRole(["admin"]), async (req, res) => {
     const users = await storage.getAllUsers();
