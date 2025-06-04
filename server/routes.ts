@@ -10,6 +10,7 @@ import {
 import bcrypt from "bcrypt";
 import multer from "multer";
 import crypto from "crypto";
+import { sendPasswordResetEmail } from "./emailService";
 
 const MemoryStoreSession = MemoryStore(session);
 
@@ -194,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Self-service password reset request (for proper email implementation)
+  // Email-based password reset
   app.post("/api/forgot-password", async (req, res) => {
     try {
       const { email } = req.body;
@@ -203,13 +204,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      await logAudit("RESET_REQUEST_BLOCKED", "User", email, `Password reset request blocked - contact administrator`);
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Return success even if user doesn't exist for security
+        return res.json({ message: "If an account with that email exists, you will receive password reset instructions." });
+      }
+
+      // Generate secure reset token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const expires = Date.now() + (15 * 60 * 1000); // 15 minutes expiry
+      
+      // Store token with expiration
+      resetTokens.set(resetToken, { email, expires });
+      
+      // Clean up expired tokens
+      resetTokens.forEach((data, token) => {
+        if (data.expires < Date.now()) {
+          resetTokens.delete(token);
+        }
+      });
+
+      // Get base URL for reset link
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      
+      // Send password reset email
+      const emailSent = await sendPasswordResetEmail(email, resetToken, baseUrl);
+      
+      if (!emailSent) {
+        console.error(`Failed to send password reset email to ${email}`);
+        return res.status(500).json({ message: "Failed to send password reset email. Please try again later." });
+      }
+      
+      await logAudit("RESET_EMAIL_SENT", "User", email, `Password reset email sent successfully`);
 
       res.json({ 
-        message: "For security reasons, please contact your administrator to reset your password."
+        message: "If an account with that email exists, you will receive password reset instructions."
       });
     } catch (error: any) {
-      res.status(400).json({ message: error.message });
+      console.error('Password reset error:', error);
+      res.status(500).json({ message: "An error occurred while processing your request. Please try again later." });
     }
   });
 

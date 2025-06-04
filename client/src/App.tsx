@@ -11,6 +11,7 @@ import { canViewGames, canAddContent, canManageUsers, canViewAuditLog } from "@/
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Games from "@/pages/Games";
 import AddGame from "@/pages/AddGame";
 import AddPlayer from "@/pages/AddPlayer";
@@ -79,6 +80,9 @@ function Router() {
         </Route>
         <Route path="/forgot-password">
           {isAuthenticated ? <Redirect to="/games" /> : <ForgotPassword />}
+        </Route>
+        <Route path="/reset-password">
+          {isAuthenticated ? <Redirect to="/games" /> : <ResetPassword />}
         </Route>
         
         {/* Protected routes */}
