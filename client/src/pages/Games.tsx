@@ -25,7 +25,7 @@ export default function Games() {
   const [selectedContentType, setSelectedContentType] = useState("Game");
   const [selectedPlatform, setSelectedPlatform] = useState("Mobile");
   // Launch type field removed per user request
-  const [selectedLanguage, setSelectedLanguage] = useState("English");
+  const [selectedLanguage, setSelectedLanguage] = useState("en-US");
   const [gameCode, setGameCode] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
   const [agentFields, setAgentFields] = useState({
