@@ -64,12 +64,8 @@ export default function ForgotPassword() {
         throw new Error(result.message);
       }
 
-      // For demo purposes, we receive the reset token directly
-      // In production, this would be sent via email
-      if (result.resetToken) {
-        setResetData({ email: result.email, resetToken: result.resetToken });
-        setStep("reset");
-      }
+      // Show success message - no token functionality for security
+      setStep("success");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -114,13 +110,13 @@ export default function ForgotPassword() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <CheckCircle className="text-green-500 text-4xl mb-4 mx-auto" />
-            <CardTitle className="text-2xl font-bold text-slate-900">Password Reset Successful</CardTitle>
-            <p className="text-slate-600 mt-2">Your password has been updated successfully</p>
+            <CardTitle className="text-2xl font-bold text-slate-900">Request Submitted</CardTitle>
+            <p className="text-slate-600 mt-2">Your password reset request has been received</p>
           </CardHeader>
           <CardContent>
             <div className="text-center">
               <p className="text-slate-600 mb-6">
-                You can now log in with your new password.
+                For security reasons, please contact your administrator to reset your password. Your request has been logged for security audit purposes.
               </p>
               <Link href="/login">
                 <Button className="w-full bg-primary text-white hover:bg-primary/90">

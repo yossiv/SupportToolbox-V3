@@ -164,7 +164,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Store for reset tokens (in production, use Redis or database with TTL)
   const resetTokens = new Map<string, { email: string; expires: number }>();
 
-  // Forgot password functionality
+  // Secure password reset - Admin only
+  app.post("/api/admin/reset-user-password", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const { userId, newPassword } = req.body;
+      
+      if (!userId || !newPassword) {
+        return res.status(400).json({ message: "User ID and new password are required" });
+      }
+
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters long" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      await storage.updateUserPassword(userId, hashedPassword);
+
+      const adminEmail = req.session.user?.email || "unknown";
+      await logAudit("ADMIN_RESET_PASSWORD", "User", adminEmail, `Admin reset password for user: ${user.email}`);
+
+      res.json({ message: `Password reset successfully for ${user.email}` });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Self-service password reset request (for proper email implementation)
   app.post("/api/forgot-password", async (req, res) => {
     try {
       const { email } = req.body;
@@ -173,35 +203,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        // Return success even if user doesn't exist for security
-        return res.json({ message: "If an account with that email exists, you will receive password reset instructions." });
-      }
-
-      // Generate secure reset token
-      const resetToken = crypto.randomBytes(32).toString('hex');
-      const expires = Date.now() + (15 * 60 * 1000); // 15 minutes expiry
-      
-      // Store token with expiration
-      resetTokens.set(resetToken, { email, expires });
-      
-      // Clean up expired tokens
-      resetTokens.forEach((data, token) => {
-        if (data.expires < Date.now()) {
-          resetTokens.delete(token);
-        }
-      });
-      
-      // Log the token for demo purposes only
-      console.log(`Password reset token for ${email}: ${resetToken} (expires in 15 minutes)`);
-      
-      await logAudit("RESET_REQUEST", "User", email, `Password reset requested`);
+      await logAudit("RESET_REQUEST_BLOCKED", "User", email, `Password reset request blocked - contact administrator`);
 
       res.json({ 
-        message: "If an account with that email exists, you will receive password reset instructions.",
-        // For demo purposes only - in production, send via email
-        resetToken: resetToken
+        message: "For security reasons, please contact your administrator to reset your password."
       });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
