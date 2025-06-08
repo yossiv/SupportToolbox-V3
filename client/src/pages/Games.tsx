@@ -60,7 +60,9 @@ export default function Games() {
         credentials: "include",
       });
       if (!response.ok) throw new Error('Failed to fetch endpoints');
-      return response.json();
+      const data = await response.json();
+      console.log('Endpoints API response for', dataCenterToggle ? "JPP2" : "JPP3", ':', data);
+      return data;
     },
   });
 
