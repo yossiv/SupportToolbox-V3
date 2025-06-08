@@ -49,6 +49,16 @@ export default function Games() {
 
   const { data: endpoints } = useQuery({
     queryKey: ["/api/endpoints", dataCenterToggle ? "JPP2" : "JPP3"],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append('dataCenter', dataCenterToggle ? "JPP2" : "JPP3");
+      
+      const response = await fetch(`/api/endpoints?${params.toString()}`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error('Failed to fetch endpoints');
+      return response.json();
+    },
   });
 
   const { data: currencies } = useQuery({
@@ -82,11 +92,12 @@ export default function Games() {
   }) || [];
 
   const { data: accounts } = useQuery({
-    queryKey: ["/api/data/accounts", selectedCurrency, dataCenterToggle ? "JPP2" : "JPP3"],
+    queryKey: ["/api/data/accounts", selectedCurrency, dataCenterToggle ? "JPP2" : "JPP3", selectedEndpoint],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedCurrency) params.append('currency', selectedCurrency);
       params.append('dataCenter', dataCenterToggle ? "JPP2" : "JPP3");
+      if (selectedEndpoint) params.append('endpointId', selectedEndpoint);
       
       const response = await fetch(`/api/data/accounts?${params.toString()}`, {
         credentials: "include",
