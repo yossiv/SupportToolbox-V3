@@ -183,10 +183,9 @@ export default function Games() {
       window.open(data.url, "_blank");
       setStatusMessage("Game URL opened in new window");
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to generate game URL",
-        variant: "destructive",
+      handleError(error, {
+        showDialog: true,
+        retryAction: () => handleOpenInBrowser()
       });
     }
   };
@@ -290,10 +289,9 @@ export default function Games() {
       setBalances(data);
       setStatusMessage("Balance retrieved successfully");
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to retrieve balance",
-        variant: "destructive",
+      handleError(error, {
+        showDialog: true,
+        retryAction: () => handleCheckBalance()
       });
     } finally {
       setIsLoading(false);
@@ -322,10 +320,9 @@ export default function Games() {
       window.open(data.url, "_blank");
       setStatusMessage("Playcheck URL opened in new window");
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to generate playcheck URL",
-        variant: "destructive",
+      handleError(error, {
+        showDialog: true,
+        retryAction: () => handlePlaycheck()
       });
     }
   };
@@ -649,6 +646,16 @@ export default function Games() {
           </div>
         </div>
       </Card>
+
+      <ErrorDialog
+        open={showErrorDialog}
+        onOpenChange={setShowErrorDialog}
+        error={currentError || {
+          title: "Error",
+          message: "An unexpected error occurred"
+        }}
+        onRetry={retryCurrentAction}
+      />
     </div>
   );
 }
