@@ -181,21 +181,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEndpoints(providerId?: number, dataCenter?: string): Promise<Endpoint[]> {
+    console.log('DatabaseStorage getEndpoints called with:', { providerId, dataCenter });
+    
     let query = db.select().from(endpoints);
     
     const conditions = [];
     if (providerId) {
       conditions.push(eq(endpoints.providerId, providerId));
+      console.log('Added providerId condition:', providerId);
     }
     if (dataCenter) {
       conditions.push(eq(endpoints.dataCenter, dataCenter));
+      console.log('Added dataCenter condition:', dataCenter);
     }
     
     if (conditions.length > 0) {
       query = query.where(and(...conditions));
+      console.log('Applied conditions count:', conditions.length);
+    } else {
+      console.log('No conditions applied - returning all endpoints');
     }
     
-    return await query;
+    const result = await query;
+    console.log('Query returned', result.length, 'endpoints');
+    console.log('Sample results:', result.slice(0, 3).map(e => ({ id: e.id, dataCenter: e.dataCenter, description: e.description })));
+    
+    return result;
   }
 
   async getEndpoint(id: number): Promise<Endpoint | undefined> {
