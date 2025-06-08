@@ -1,0 +1,40 @@
+8:24:55 PM [express] GET /api/game-providers 200 in 65ms :: [{"id":7,"code":"SMG","name":"Microgamin…
+Query returned 16 endpoints
+Sample results: [
+  { id: 5, dataCenter: 'JPP3', description: 'TNG0' },
+  { id: 6, dataCenter: 'JPP2', description: 'TNG1' },
+  { id: 7, dataCenter: 'JPP3', description: 'TNG2' }
+]
+8:24:55 PM [express] GET /api/endpoints 304 in 213ms :: [{"id":5,"providerId":null,"dataCenter":"JPP…
+8:24:55 PM [express] GET /api/platforms 200 in 203ms :: [{"id":2,"code":"Mobile","name":"Mobile"},{"…
+8:24:55 PM [express] GET /api/currencies 200 in 210ms :: [{"id":1,"isoCode":"USD","name":"US Dollar"…
+8:24:56 PM [express] GET /api/games 200 in 267ms :: [{"id":1,"gameName":"1000 Islands","gameCode":"S…
+8:24:56 PM [express] GET /api/languages 200 in 65ms :: [{"id":1,"code":"en-US","name":"English"},{"i…
+8:24:57 PM [express] GET /api/content-types 200 in 2206ms :: [{"id":2,"name":"Tournament"},{"id":3,"…
+DatabaseStorage getEndpoints called with: { providerId: undefined, dataCenter: undefined }
+No conditions applied - returning all endpoints
+Query returned 16 endpoints
+Sample results: [
+  { id: 5, dataCenter: 'JPP3', description: 'TNG0' },
+  { id: 6, dataCenter: 'JPP2', description: 'TNG1' },
+  { id: 7, dataCenter: 'JPP3', description: 'TNG2' }
+]
+8:25:02 PM [express] GET /api/endpoints 304 in 181ms :: [{"id":5,"providerId":null,"dataCenter":"JPP…
+DatabaseStorage getEndpoints called with: { providerId: undefined, dataCenter: undefined }
+No conditions applied - returning all endpoints
+Query returned 16 endpoints
+Sample results: [
+  { id: 5, dataCenter: 'JPP3', description: 'TNG0' },
+  { id: 6, dataCenter: 'JPP2', description: 'TNG1' },
+  { id: 7, dataCenter: 'JPP3', description: 'TNG2' }
+]
+8:25:05 PM [express] GET /api/endpoints 304 in 101ms :: [{"id":5,"providerId":null,"dataCenter":"JPP…
+DatabaseStorage getEndpoints called with: { providerId: undefined, dataCenter: undefined }
+No conditions applied - returning all endpoints
+Query returned 16 endpoints
+Sample results: [
+  { id: 5, dataCenter: 'JPP3', description: 'TNG0' },
+  { id: 6, dataCenter: 'JPP2', description: 'TNG1' },
+  { id: 7, dataCenter: 'JPP3', description: 'TNG2' }
+]
+8:25:36 PM [express] GET /api/endpoints 304 in 188ms :: [{"id":5,"providerId":null,"dataCenter":"JPP…

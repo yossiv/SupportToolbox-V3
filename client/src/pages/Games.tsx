@@ -51,17 +51,23 @@ export default function Games() {
   });
 
   const { data: endpoints } = useQuery({
-    queryKey: ["/api/endpoints", dataCenterToggle ? "JPP2" : "JPP3"],
+    queryKey: ["/api/endpoints", "dataCenter", dataCenterToggle ? "JPP2" : "JPP3"],
     queryFn: async () => {
+      const dataCenter = dataCenterToggle ? "JPP2" : "JPP3";
       const params = new URLSearchParams();
-      params.append('dataCenter', dataCenterToggle ? "JPP2" : "JPP3");
+      params.append('dataCenter', dataCenter);
       
-      const response = await fetch(`/api/endpoints?${params.toString()}`, {
+      console.log('Making request to /api/endpoints with dataCenter:', dataCenter);
+      const url = `/api/endpoints?${params.toString()}`;
+      console.log('Full URL:', url);
+      
+      const response = await fetch(url, {
         credentials: "include",
+        cache: "no-cache", // Prevent caching issues
       });
       if (!response.ok) throw new Error('Failed to fetch endpoints');
       const data = await response.json();
-      console.log('Endpoints API response for', dataCenterToggle ? "JPP2" : "JPP3", ':', data);
+      console.log('Endpoints API response for', dataCenter, ':', data);
       return data;
     },
   });
