@@ -454,9 +454,18 @@ export class MemStorage implements IStorage {
     return Array.from(this.gameProviders.values());
   }
 
-  async getEndpoints(providerId?: number): Promise<Endpoint[]> {
-    const endpoints = Array.from(this.endpoints.values());
-    return providerId ? endpoints.filter(e => e.providerId === providerId) : endpoints;
+  async getEndpoints(providerId?: number, dataCenter?: string): Promise<Endpoint[]> {
+    let endpoints = Array.from(this.endpoints.values());
+    
+    if (providerId) {
+      endpoints = endpoints.filter(e => e.providerId === providerId);
+    }
+    
+    if (dataCenter) {
+      endpoints = endpoints.filter(e => e.dataCenter === dataCenter);
+    }
+    
+    return endpoints;
   }
 
   async getCurrencies(): Promise<Currency[]> {
