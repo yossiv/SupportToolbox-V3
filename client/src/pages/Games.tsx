@@ -105,7 +105,7 @@ export default function Games() {
       if (!response.ok) throw new Error('Failed to fetch accounts');
       return response.json();
     },
-    enabled: !!selectedCurrency,
+    enabled: !!selectedCurrency && !!selectedEndpoint,
   });
 
   // Handle provider change
