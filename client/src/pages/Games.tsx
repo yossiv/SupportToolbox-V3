@@ -11,6 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ExternalLink, Copy, Plus, Minus, Play, Scale3d, Info, Check, ChevronsUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { ErrorDialog } from "@/components/ErrorDialog";
 import { useAuth } from "@/components/AuthProvider";
 import { DebugConsole } from "@/components/DebugConsole";
 import { debugFetch } from "@/lib/debugConsole";
@@ -18,6 +20,7 @@ import { debugFetch } from "@/lib/debugConsole";
 export default function Games() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { handleError, currentError, showErrorDialog, setShowErrorDialog, retryCurrentAction } = useErrorHandler();
   const [dataCenterToggle, setDataCenterToggle] = useState(false);
   const [debugConsoleVisible, setDebugConsoleVisible] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState("Microgaming");
@@ -218,10 +221,9 @@ export default function Games() {
       });
       setStatusMessage("URL copied to clipboard");
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to copy URL",
-        variant: "destructive",
+      handleError(error, {
+        showDialog: true,
+        retryAction: () => handleCopyToClipboard()
       });
     }
   };
@@ -256,10 +258,9 @@ export default function Games() {
       });
       setStatusMessage(`${type} processed successfully`);
     } catch (error) {
-      toast({
-        title: "Error",
-        description: `Failed to process ${type}`,
-        variant: "destructive",
+      handleError(error, {
+        showDialog: true,
+        retryAction: () => handleTransaction(type)
       });
     } finally {
       setIsLoading(false);
