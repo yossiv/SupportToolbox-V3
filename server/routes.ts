@@ -970,11 +970,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
               break;
             case 'endpoints':
-              if (record.url && record.description && record.providerId) {
+              if (record.description && record.dataCenter) {
                 await storage.createEndpoint({ 
-                  url: record.url, 
                   description: record.description, 
-                  providerId: parseInt(record.providerId) 
+                  dataCenter: record.dataCenter,
+                  providerId: null
                 });
                 importedCount++;
               }
