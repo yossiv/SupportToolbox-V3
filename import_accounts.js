@@ -1,5 +1,5 @@
-const fs = require('fs');
-const { Client } = require('pg');
+import fs from 'fs';
+import { Client } from 'pg';
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:password@localhost:5432/games_db';
 
@@ -26,12 +26,12 @@ async function importAccounts() {
     const duplicates = new Set();
 
     for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(',');
-      if (values.length !== headers.length) continue;
+      const rowValues = lines[i].split(',');
+      if (rowValues.length !== headers.length) continue;
 
       const row = {};
       headers.forEach((header, index) => {
-        row[header.trim()] = values[index]?.trim() || null;
+        row[header.trim()] = rowValues[index]?.trim() || null;
       });
 
       // Skip empty rows
@@ -53,7 +53,7 @@ async function importAccounts() {
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
       `;
 
-      const values = [
+      const insertValues = [
         row.AccountName,
         row.AccountAgent || null,
         row.AccountAgentClient || null,
@@ -72,7 +72,7 @@ async function importAccounts() {
       ];
 
       try {
-        await client.query(insertQuery, values);
+        await client.query(insertQuery, insertValues);
         importedCount++;
         if (importedCount % 50 === 0) {
           console.log(`Imported ${importedCount} accounts...`);
