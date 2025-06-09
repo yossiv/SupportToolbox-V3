@@ -157,10 +157,10 @@ export default function Games() {
   };
 
   const handleOpenInBrowser = async () => {
-    if (!gameCode || !selectedAccount) {
+    if (!gameCode || !selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
       toast({
         title: "Missing Information",
-        description: "Please select a game and account first.",
+        description: "Please select a game, account, and ensure agent fields are populated.",
         variant: "destructive",
       });
       return;
@@ -171,9 +171,13 @@ export default function Games() {
         gameCode,
         account: selectedAccount,
         language: selectedLanguage,
+        dataCenter: selectedDataCenter,
+        agent: agentFields.agent,
+        clientId: agentFields.clientId,
+        clientSecret: agentFields.clientSecret,
       };
 
-      setApiCallLog(`Making API call: POST /api/generate-game-url with ${JSON.stringify(requestBody)}`);
+      setApiCallLog(`Making API call: POST /api/generate-game-url with ${JSON.stringify({...requestBody, clientSecret: "***"})}`);
       
       const response = user?.role === "admin" 
         ? await debugFetch("/api/generate-game-url", {
@@ -190,9 +194,14 @@ export default function Games() {
           });
 
       const data = await response.json();
-      setApiCallLog(`API Response: ${JSON.stringify(data)} | Opening URL: ${data.url}`);
-      window.open(data.url, "_blank");
-      setStatusMessage("Game URL opened in new window");
+      if (response.ok) {
+        setApiCallLog(`API Response: Success | Opening URL: ${data.url}`);
+        window.open(data.url, "_blank");
+        setStatusMessage("Game URL opened in new window");
+      } else {
+        setApiCallLog(`API Error: ${JSON.stringify(data)}`);
+        throw new Error(data.message || "Failed to generate game URL");
+      }
     } catch (error) {
       handleError(error, {
         showDialog: true,
@@ -202,34 +211,44 @@ export default function Games() {
   };
 
   const handleCopyToClipboard = async () => {
-    if (!gameCode || !selectedAccount) {
+    if (!gameCode || !selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
       toast({
         title: "Missing Information",
-        description: "Please select a game and account first.",
+        description: "Please select a game, account, and ensure agent fields are populated.",
         variant: "destructive",
       });
       return;
     }
 
     try {
+      const requestBody = {
+        gameCode,
+        account: selectedAccount,
+        language: selectedLanguage,
+        dataCenter: selectedDataCenter,
+        agent: agentFields.agent,
+        clientId: agentFields.clientId,
+        clientSecret: agentFields.clientSecret,
+      };
+
       const response = await fetch("/api/generate-game-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          gameCode,
-          account: selectedAccount,
-          language: selectedLanguage,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
-      await navigator.clipboard.writeText(data.url);
-      toast({
-        title: "Success",
-        description: "URL copied to clipboard!",
-      });
-      setStatusMessage("URL copied to clipboard");
+      if (response.ok) {
+        await navigator.clipboard.writeText(data.url);
+        toast({
+          title: "Success",
+          description: "URL copied to clipboard!",
+        });
+        setStatusMessage("URL copied to clipboard");
+      } else {
+        throw new Error(data.message || "Failed to generate game URL");
+      }
     } catch (error) {
       handleError(error, {
         showDialog: true,
