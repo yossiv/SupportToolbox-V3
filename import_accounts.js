@@ -11,7 +11,30 @@ async function importAccounts() {
     // Read the CSV file
     const csvContent = fs.readFileSync('attached_assets/accounts_1749497385649.csv', 'utf-8');
     const lines = csvContent.split('\n').filter(line => line.trim());
-    const headers = lines[0].split(',');
+    
+    // Parse CSV properly handling quoted fields
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+    
+    const headers = parseCSVLine(lines[0]);
     
     // Get endpoints mapping
     const endpointsResult = await client.query('SELECT id, description FROM endpoints');
@@ -23,11 +46,18 @@ async function importAccounts() {
     console.log('Available endpoints:', Array.from(endpointMap.keys()));
 
     let importedCount = 0;
+    let skippedCount = 0;
     const duplicates = new Set();
+    const batchSize = 25;
 
+    // Process all rows
     for (let i = 1; i < lines.length; i++) {
-      const rowValues = lines[i].split(',');
-      if (rowValues.length !== headers.length) continue;
+      const rowValues = parseCSVLine(lines[i]);
+      if (rowValues.length !== headers.length) {
+        console.log(`Skipping line ${i}: expected ${headers.length} fields, got ${rowValues.length}`);
+        skippedCount++;
+        continue;
+      }
 
       const row = {};
       headers.forEach((header, index) => {
@@ -35,11 +65,18 @@ async function importAccounts() {
       });
 
       // Skip empty rows
-      if (!row.AccountName || !row.Currency) continue;
+      if (!row.AccountName || !row.Currency) {
+        skippedCount++;
+        continue;
+      }
 
       // Create unique key to check for duplicates
       const uniqueKey = `${row.AccountName}-${row.Currency}-${row.Datacenter}-${row.EndpointDesc}`;
-      if (duplicates.has(uniqueKey)) continue;
+      if (duplicates.has(uniqueKey)) {
+        console.log(`Duplicate detected for ${row.AccountName}, skipping...`);
+        skippedCount++;
+        continue;
+      }
       duplicates.add(uniqueKey);
 
       const endpointId = endpointMap.get(row.EndpointDesc) || null;
@@ -79,8 +116,13 @@ async function importAccounts() {
         }
       } catch (error) {
         console.error(`Error inserting account ${row.AccountName}:`, error.message);
+        skippedCount++;
       }
     }
+
+    console.log(`Import completed. Total lines processed: ${lines.length - 1}`);
+    console.log(`Successfully imported: ${importedCount} accounts`);
+    console.log(`Skipped: ${skippedCount} accounts`);
 
     console.log(`Import completed. Imported ${importedCount} accounts.`);
     
