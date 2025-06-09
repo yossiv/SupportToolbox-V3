@@ -85,7 +85,8 @@ async function bulkImportAccounts() {
         row.NetworkID || null,
         row.BaseUrl || null,
         row.PlayerID || null,
-        row.AgentID || null
+        row.AgentID || null,
+        'supportasia pB9Ke2fjZR5LSpkdyRHMRkzQ4aEyG7' // Client ID
       ]);
 
       processedCount++;
@@ -98,8 +99,8 @@ async function bulkImportAccounts() {
     console.log(`Starting bulk insert of ${insertValues.length} accounts...`);
     
     const placeholders = insertValues.map((_, index) => {
-      const start = index * 15 + 1;
-      const params = Array.from({length: 15}, (_, i) => `$${start + i}`);
+      const start = index * 16 + 1;
+      const params = Array.from({length: 16}, (_, i) => `$${start + i}`);
       return `(${params.join(',')})`;
     }).join(',');
 
@@ -108,7 +109,7 @@ async function bulkImportAccounts() {
         account_name, account_agent, account_agent_client, currency, 
         endpoint_id, data_center, game_provider_id, account_type, dc,
         mg_player_id, registered_casino_id, network_id, base_url, 
-        player_id, agent_id
+        player_id, agent_id, client_id
       ) VALUES ${placeholders}
     `;
 
