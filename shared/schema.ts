@@ -37,6 +37,7 @@ export const accounts = pgTable("accounts", {
   baseUrl: text("base_url"),
   playerID: text("player_id"),
   agentID: text("agent_id"),
+  clientID: text("client_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
