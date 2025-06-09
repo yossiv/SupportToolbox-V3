@@ -938,13 +938,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
               break;
             case 'accounts':
-              if (record.accountName && record.currency && record.accountAgent && record.dc) {
-                await storage.createAccount({ 
-                  accountName: record.accountName, 
-                  currency: record.currency, 
-                  accountAgent: record.accountAgent, 
-                  dc: record.dc 
-                });
+              if (record.AccountName && record.Currency) {
+                // Get endpoint ID by matching description
+                const endpoints = await storage.getEndpoints();
+                const endpoint = endpoints.find(ep => ep.description === record.EndpointDesc);
+                
+                const accountData = {
+                  accountName: record.AccountName,
+                  accountAgent: record.AccountAgent || null,
+                  accountAgentClient: record.AccountAgentClient || null,
+                  currency: record.Currency,
+                  endpointId: endpoint?.id || null,
+                  dataCenter: record.Datacenter || null,
+                  gameProviderID: record.GameProviderID || null,
+                  accountType: record.AccountType || null,
+                  dc: record.Datacenter || null, // legacy field
+                  mgPlayerID: record.MGPlayerID || null,
+                  registeredCasinoID: record.RegisteredCasinoID || null,
+                  networkID: record.NetworkID || null,
+                  baseUrl: record.BaseUrl || null,
+                  playerID: record.PlayerID || null,
+                  agentID: record.AgentID || null,
+                };
+                
+                await storage.createAccount(accountData);
                 importedCount++;
               }
               break;
