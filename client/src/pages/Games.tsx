@@ -142,13 +142,16 @@ export default function Games() {
   };
 
   const handleAccountBlur = () => {
-    if (selectedAccount) {
+    if (selectedAccount && accounts) {
       setShowAgentFields(true);
-      // Mock agent data
+      
+      // Find the selected account in the already fetched accounts data
+      const accountData = accounts.find((acc: any) => acc.accountName === selectedAccount);
+      
       setAgentFields({
-        agent: "TestAgent",
-        clientId: "client_123",
-        clientSecret: "••••••••"
+        agent: accountData?.accountAgent || "",
+        clientId: "supportasia",
+        clientSecret: "pB9Ke2fjZR5LSpkdyRHMRkzQ4aEyG7"
       });
     }
   };
@@ -534,15 +537,28 @@ export default function Games() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <Label className="block text-sm font-medium text-slate-700 mb-2">Agent</Label>
-                    <Input value={agentFields.agent} readOnly className="bg-slate-50" />
+                    <Input 
+                      value={agentFields.agent} 
+                      onChange={(e) => setAgentFields(prev => ({ ...prev, agent: e.target.value }))}
+                      placeholder="Agent name"
+                    />
                   </div>
                   <div>
                     <Label className="block text-sm font-medium text-slate-700 mb-2">Client ID</Label>
-                    <Input value={agentFields.clientId} readOnly className="bg-slate-50" />
+                    <Input 
+                      value={agentFields.clientId} 
+                      onChange={(e) => setAgentFields(prev => ({ ...prev, clientId: e.target.value }))}
+                      placeholder="Client ID"
+                    />
                   </div>
                   <div>
                     <Label className="block text-sm font-medium text-slate-700 mb-2">Client Secret</Label>
-                    <Input type="password" value={agentFields.clientSecret} readOnly className="bg-slate-50" />
+                    <Input 
+                      type="password" 
+                      value={agentFields.clientSecret} 
+                      onChange={(e) => setAgentFields(prev => ({ ...prev, clientSecret: e.target.value }))}
+                      placeholder="Client secret"
+                    />
                   </div>
                 </div>
               </div>
