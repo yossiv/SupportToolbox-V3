@@ -9,7 +9,7 @@ async function importAccounts() {
 
   try {
     // Read the CSV file
-    const csvContent = fs.readFileSync('attached_assets/accounts_1749496804339.csv', 'utf-8');
+    const csvContent = fs.readFileSync('attached_assets/accounts_1749497385649.csv', 'utf-8');
     const lines = csvContent.split('\n').filter(line => line.trim());
     const headers = lines[0].split(',');
     
