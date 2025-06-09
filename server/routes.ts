@@ -1024,9 +1024,104 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Game action routes
   app.post("/api/generate-game-url", requireAuth, async (req, res) => {
-    // Mock URL generation
-    const url = `https://game.example.com/play?game=${req.body.gameCode}&account=${req.body.account}&lang=${req.body.language}`;
-    res.json({ url });
+    try {
+      const { gameCode, account, language, dataCenter, agent, clientId, clientSecret } = req.body;
+      
+      if (!gameCode || !account || !dataCenter || !agent || !clientId || !clientSecret) {
+        return res.status(400).json({ 
+          message: "Missing required fields: gameCode, account, dataCenter, agent, clientId, clientSecret" 
+        });
+      }
+
+      // Determine STS endpoint based on data center
+      const stsEndpoint = dataCenter === 'JPP3' 
+        ? 'https://api200-support.k2net.io' 
+        : 'https://api-support.k2net.io';
+      
+      console.log(`Getting STS token from ${stsEndpoint} for dataCenter: ${dataCenter}`);
+      
+      // Step 1: Get STS token
+      const stsResponse = await fetch(`${stsEndpoint}/connect/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'grant_type': 'client_credentials',
+          'client_id': clientId,
+          'client_secret': clientSecret,
+        }),
+      });
+
+      if (!stsResponse.ok) {
+        const errorText = await stsResponse.text();
+        console.error('STS token request failed:', errorText);
+        return res.status(500).json({ 
+          message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
+          details: errorText
+        });
+      }
+
+      const tokenData = await stsResponse.json();
+      const accessToken = tokenData.access_token;
+      
+      if (!accessToken) {
+        return res.status(500).json({ message: "No access token received from STS" });
+      }
+
+      console.log('STS token obtained successfully');
+
+      // Step 2: Use token to get game URL
+      const gameUrlResponse = await fetch(`${stsEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'contentCode': gameCode,
+          'Platform': 'Desktop',
+          'LangCode': language || 'en-US',
+          'ContentType': 'Game',
+        }),
+      });
+
+      if (!gameUrlResponse.ok) {
+        const errorText = await gameUrlResponse.text();
+        console.error('Game URL request failed:', errorText);
+        return res.status(500).json({ 
+          message: `Game URL generation failed: ${gameUrlResponse.status} ${gameUrlResponse.statusText}`,
+          details: errorText
+        });
+      }
+
+      const gameData = await gameUrlResponse.json();
+      
+      if (!gameData.url && !gameData.gameUrl && !gameData.launchUrl) {
+        return res.status(500).json({ 
+          message: "No game URL received from API",
+          response: gameData
+        });
+      }
+
+      // Return the game URL (try different possible property names)
+      const gameUrl = gameData.url || gameData.gameUrl || gameData.launchUrl;
+      
+      console.log('Game URL generated successfully:', gameUrl);
+      
+      // Log audit trail
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("GENERATE_URL", "Game", userEmail, `Generated game URL for ${gameCode} with account ${account}`);
+      
+      res.json({ url: gameUrl });
+      
+    } catch (error: any) {
+      console.error('Game URL generation error:', error);
+      res.status(500).json({ 
+        message: "Internal server error during game URL generation",
+        error: error.message
+      });
+    }
   });
 
   app.post("/api/player-balances", requireAuth, async (req, res) => {
