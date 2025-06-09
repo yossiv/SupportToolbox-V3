@@ -365,8 +365,7 @@ export default function Games() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <Card className="shadow-lg border border-slate-200 p-8 mb-8">
         <div className="mb-8">
-          <h1 className="games-title text-slate-900 mb-2">Games</h1>
-          <p className="text-slate-600">Manage game configurations, check balances, and perform transactions</p>
+          <h1 className="games-title text-slate-900 mb-2">🎮 Game Launch Center</h1>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
