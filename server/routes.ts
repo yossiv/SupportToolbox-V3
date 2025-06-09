@@ -1035,6 +1035,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Determine STS endpoint based on data center
       const stsEndpoint = dataCenter === 'JPP3' 
+        ? 'https://sts200-support.k2net.io' 
+        : 'https://sts-support.k2net.io';
+      
+      // Determine API endpoint based on data center
+      const apiEndpoint = dataCenter === 'JPP3' 
         ? 'https://api200-support.k2net.io' 
         : 'https://api-support.k2net.io';
       
@@ -1072,7 +1077,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('STS token obtained successfully');
 
       // Step 2: Use token to get game URL
-      const gameUrlResponse = await fetch(`${stsEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`, {
+      const gameUrlResponse = await fetch(`${apiEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${accessToken}`,
