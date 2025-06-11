@@ -31,7 +31,7 @@ export default function Games() {
   const [selectedPlatform, setSelectedPlatform] = useState("Mobile");
   // Launch type field removed per user request
   const [selectedLanguage, setSelectedLanguage] = useState("en-US");
-  const [gameCode, setGameCode] = useState("smg_wildfirewins");
+  const [gameCode, setGameCode] = useState("SMG_auroraWilds");
   const [gameSearchOpen, setGameSearchOpen] = useState(false);
   const [gameSearchValue, setGameSearchValue] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
@@ -151,6 +151,8 @@ export default function Games() {
       setSelectedAccount(accounts[0].accountName);
     }
   }, [accounts, selectedEndpoint, selectedCurrency, selectedAccount]);
+
+
 
   // Handle account selection
   const handleAccountFocus = () => {
@@ -556,7 +558,7 @@ export default function Games() {
                     <SelectValue placeholder="Search accounts..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {accounts?.map((account: any) => (
+                    {(accounts as any[])?.map((account: any) => (
                       <SelectItem key={account.id} value={account.accountName}>
                         {account.accountName}
                       </SelectItem>
