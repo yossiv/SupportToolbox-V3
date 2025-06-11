@@ -438,7 +438,7 @@ export default function Games() {
                     <SelectValue placeholder="Select Language" />
                   </SelectTrigger>
                   <SelectContent>
-                    {languages?.map((lang: any) => (
+                    {(languages as any[])?.map((lang: any) => (
                       <SelectItem key={lang.id} value={lang.code}>
                         {lang.name}
                       </SelectItem>
@@ -527,7 +527,7 @@ export default function Games() {
                     <SelectValue placeholder="Select Currency" />
                   </SelectTrigger>
                   <SelectContent>
-                    {currencies?.map((currency: any) => (
+                    {currencies && Array.isArray(currencies) && currencies.map((currency: any) => (
                       <SelectItem key={currency.id} value={currency.isoCode}>
                         {currency.isoCode} - {currency.name}
                       </SelectItem>
