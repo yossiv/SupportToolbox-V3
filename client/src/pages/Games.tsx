@@ -26,12 +26,12 @@ export default function Games() {
   const [selectedProvider, setSelectedProvider] = useState("Microgaming");
   const [selectedEndpoint, setSelectedEndpoint] = useState("");
   const [selectedAccount, setSelectedAccount] = useState("");
-  const [selectedCurrency, setSelectedCurrency] = useState("");
+  const [selectedCurrency, setSelectedCurrency] = useState("CNY");
   const [selectedContentType, setSelectedContentType] = useState("Game");
   const [selectedPlatform, setSelectedPlatform] = useState("Mobile");
   // Launch type field removed per user request
   const [selectedLanguage, setSelectedLanguage] = useState("en-US");
-  const [gameCode, setGameCode] = useState("");
+  const [gameCode, setGameCode] = useState("smg_wildfirewins");
   const [gameSearchOpen, setGameSearchOpen] = useState(false);
   const [gameSearchValue, setGameSearchValue] = useState("");
   const [showAgentFields, setShowAgentFields] = useState(false);
@@ -96,11 +96,11 @@ export default function Games() {
   });
 
   // Filter games based on search value
-  const filteredGames = games?.filter((game: any) => {
+  const filteredGames = Array.isArray(games) ? games.filter((game: any) => {
     if (!gameSearchValue) return true;
     return game.gameName.toLowerCase().includes(gameSearchValue.toLowerCase()) ||
            game.gameCode.toLowerCase().includes(gameSearchValue.toLowerCase());
-  }) || [];
+  }) : [];
 
   const { data: accounts } = useQuery({
     queryKey: ["/api/data/accounts", selectedCurrency, dataCenterToggle ? "JPP2" : "JPP3", selectedEndpoint],
@@ -134,6 +134,16 @@ export default function Games() {
       setGameCode("");
     }
   }, [selectedContentType]);
+
+  // Set default endpoint to TNG0 when endpoints are loaded
+  useEffect(() => {
+    if (endpoints && endpoints.length > 0 && !selectedEndpoint) {
+      const tng0Endpoint = endpoints.find((endpoint: any) => endpoint.description === "TNG0");
+      if (tng0Endpoint) {
+        setSelectedEndpoint(tng0Endpoint.id.toString());
+      }
+    }
+  }, [endpoints, selectedEndpoint]);
 
   // Handle account selection
   const handleAccountFocus = () => {
@@ -394,7 +404,7 @@ export default function Games() {
                     <SelectValue placeholder="Select Content Type" />
                   </SelectTrigger>
                   <SelectContent>
-                    {contentTypes?.map((ct: any) => (
+                    {(contentTypes as any[])?.map((ct: any) => (
                       <SelectItem key={ct.id} value={ct.name}>
                         {ct.name}
                       </SelectItem>
@@ -410,7 +420,7 @@ export default function Games() {
                     <SelectValue placeholder="Select Platform" />
                   </SelectTrigger>
                   <SelectContent>
-                    {platforms?.map((platform: any) => (
+                    {(platforms as any[])?.map((platform: any) => (
                       <SelectItem key={platform.id} value={platform.code}>
                         {platform.name}
                       </SelectItem>
