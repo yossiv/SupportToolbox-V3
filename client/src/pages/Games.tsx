@@ -145,6 +145,13 @@ export default function Games() {
     }
   }, [endpoints, selectedEndpoint]);
 
+  // Auto-select first account when endpoint and currency have values
+  useEffect(() => {
+    if (accounts && accounts.length > 0 && selectedEndpoint && selectedCurrency && !selectedAccount) {
+      setSelectedAccount(accounts[0].accountName);
+    }
+  }, [accounts, selectedEndpoint, selectedCurrency, selectedAccount]);
+
   // Handle account selection
   const handleAccountFocus = () => {
     setShowAgentFields(false);
@@ -478,7 +485,7 @@ export default function Games() {
                         className="w-full justify-between"
                       >
                         {gameCode
-                          ? filteredGames.find((game: any) => game.gameCode === gameCode)?.gameName
+                          ? filteredGames.find((game: any) => game.gameCode === gameCode)?.gameName || gameCode
                           : "Search or select game..."}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
@@ -527,7 +534,7 @@ export default function Games() {
                     <SelectValue placeholder="Select Currency" />
                   </SelectTrigger>
                   <SelectContent>
-                    {currencies && Array.isArray(currencies) && currencies.map((currency: any) => (
+                    {currencies && (currencies as any[]).map((currency: any) => (
                       <SelectItem key={currency.id} value={currency.isoCode}>
                         {currency.isoCode} - {currency.name}
                       </SelectItem>
