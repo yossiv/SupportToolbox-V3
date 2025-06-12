@@ -56,6 +56,12 @@ export default function Games() {
   const [showPlaycheckDialog, setShowPlaycheckDialog] = useState(false);
   const [playcheckProviders, setPlaycheckProviders] = useState<any[]>([]);
   const [isLoadingPlaycheck, setIsLoadingPlaycheck] = useState(false);
+  
+  // Enhanced field states
+  const [accountInput, setAccountInput] = useState("");
+  const [isAccountDropdownOpen, setIsAccountDropdownOpen] = useState(false);
+  const [currencySearch, setCurrencySearch] = useState("");
+  const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
 
   // Fetch reference data
   const { data: gameProviders } = useQuery({
@@ -175,25 +181,47 @@ export default function Games() {
 
 
 
-  // Handle account selection
-  const handleAccountFocus = () => {
-    setShowAgentFields(false);
-    setBalances([]);
-  };
-
-  const handleAccountBlur = () => {
-    if (selectedAccount && accounts) {
-      setShowAgentFields(true);
-      
-      // Find the selected account in the already fetched accounts data
-      const accountData = accounts.find((acc: any) => acc.accountName === selectedAccount);
-      
+  // Enhanced account handling with manual typing support
+  const handleAccountChange = (value: string) => {
+    setAccountInput(value);
+    setSelectedAccount(value);
+    
+    // Check if manually typed account matches existing account
+    const matchingAccount = (accounts as any[])?.find(account => 
+      account.accountName === value
+    );
+    
+    if (matchingAccount) {
+      // Auto-populate agent fields for existing account
       setAgentFields({
-        agent: accountData?.accountAgent || "",
+        agent: matchingAccount.accountAgent || "",
         clientId: "supportasia",
         clientSecret: "pB9Ke2fjZR5LSpkdyRHMRkzQ4aEyG7"
       });
+      setShowAgentFields(true);
+    } else {
+      // Clear agent fields for manual/non-matching account
+      setAgentFields({
+        agent: "",
+        clientId: "",
+        clientSecret: ""
+      });
+      setShowAgentFields(true);
     }
+  };
+
+  // Handle account selection from dropdown
+  const handleAccountSelect = (accountName: string) => {
+    setSelectedAccount(accountName);
+    setAccountInput(accountName);
+    
+    const accountData = accounts?.find((acc: any) => acc.accountName === accountName);
+    setAgentFields({
+      agent: accountData?.accountAgent || "",
+      clientId: "supportasia",
+      clientSecret: "pB9Ke2fjZR5LSpkdyRHMRkzQ4aEyG7"
+    });
+    setShowAgentFields(true);
   };
 
   const handleOpenInBrowser = async () => {
