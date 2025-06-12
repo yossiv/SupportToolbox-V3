@@ -435,8 +435,16 @@ export default function Games() {
       const data = await response.json();
       
       if (response.ok) {
-        setBalances(Array.isArray(data) ? data : [data]);
-        setStatusMessage("Balance retrieved successfully");
+        // Parse the balance data from the API response
+        const balanceInfo = {
+          playerId: data.playerId,
+          total: data.balance?.total || 0,
+          currency: selectedCurrency,
+          isLocked: data.isLocked
+        };
+        
+        setBalances([balanceInfo]);
+        setStatusMessage(`Balance retrieved: ${balanceInfo.total} ${selectedCurrency}`);
       } else {
         // Create enhanced error with request/response details
         const enhancedError = new Error(data.message || "Failed to check balance");
@@ -791,17 +799,31 @@ export default function Games() {
 
             {/* Product Balances */}
             <div className="bg-slate-50 rounded-lg p-4">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">Product Balances</h3>
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Account Balance</h3>
               <div className="space-y-2">
                 {balances.length > 0 ? (
                   balances.map((balance, index) => (
-                    <div key={index} className="flex justify-between items-center">
-                      <span className="text-sm text-slate-600">{balance.productName}</span>
-                      <span className="text-sm font-medium text-slate-900">{balance.amount}</span>
+                    <div key={index} className="space-y-2">
+                      <div className="flex justify-between items-center p-3 bg-white rounded border">
+                        <span className="text-sm text-slate-600">Player ID</span>
+                        <span className="text-sm font-medium text-slate-900">{balance.playerId}</span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 bg-green-50 rounded border border-green-200">
+                        <span className="text-sm font-medium text-green-700">Total Balance</span>
+                        <span className="text-lg font-bold text-green-800">
+                          {balance.total} {balance.currency}
+                        </span>
+                      </div>
+                      {balance.isLocked && (
+                        <div className="flex justify-between items-center p-2 bg-red-50 rounded border border-red-200">
+                          <span className="text-sm text-red-600">Account Status</span>
+                          <span className="text-sm font-medium text-red-700">Locked</span>
+                        </div>
+                      )}
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-slate-500">No balance data available</p>
+                  <p className="text-sm text-slate-500">No balance data available. Click "Check Balance" to retrieve account balance.</p>
                 )}
               </div>
             </div>
