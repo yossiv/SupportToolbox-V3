@@ -168,6 +168,7 @@ export default function Games() {
     if (accounts && accounts.length > 0 && selectedEndpoint && selectedCurrency && !selectedAccount) {
       const firstAccount = accounts[0];
       setSelectedAccount(firstAccount.accountName);
+      setAccountInput(firstAccount.accountName);
       
       // Also populate agent fields automatically
       setShowAgentFields(true);
@@ -729,44 +730,105 @@ export default function Games() {
               )}
             </div>
 
-            {/* Currency and Account - Switched positions */}
+            {/* Currency and Account - Enhanced with search */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label className="block text-sm font-medium text-slate-700 mb-2">Currency</Label>
-                <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {currencies && (currencies as any[]).map((currency: any) => (
-                      <SelectItem key={currency.id} value={currency.isoCode}>
-                        {currency.isoCode} - {currency.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={isCurrencyDropdownOpen} onOpenChange={setIsCurrencyDropdownOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={isCurrencyDropdownOpen}
+                      className="w-full justify-between"
+                    >
+                      {selectedCurrency && currencies ? 
+                        (() => {
+                          const currency = (currencies as any[]).find((c: any) => c.isoCode === selectedCurrency);
+                          return currency ? `${currency.isoCode} - ${currency.name}` : selectedCurrency;
+                        })() :
+                        "Select currency..."
+                      }
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0">
+                    <Command>
+                      <CommandInput 
+                        placeholder="Search by ISO code (USD, EUR, CNY...)..." 
+                        value={currencySearch}
+                        onValueChange={setCurrencySearch}
+                      />
+                      <CommandEmpty>No currency found.</CommandEmpty>
+                      <CommandGroup className="max-h-64 overflow-auto">
+                        {currencies && (currencies as any[])
+                          .filter((currency: any) => 
+                            currency.isoCode.toLowerCase().includes(currencySearch.toLowerCase()) ||
+                            currency.name.toLowerCase().includes(currencySearch.toLowerCase())
+                          )
+                          .map((currency: any) => (
+                            <CommandItem
+                              key={currency.id}
+                              value={currency.isoCode}
+                              onSelect={(currentValue) => {
+                                setSelectedCurrency(currentValue === selectedCurrency ? "" : currentValue);
+                                setIsCurrencyDropdownOpen(false);
+                                setCurrencySearch("");
+                              }}
+                            >
+                              <Check
+                                className={`mr-2 h-4 w-4 ${selectedCurrency === currency.isoCode ? "opacity-100" : "opacity-0"}`}
+                              />
+                              {currency.isoCode} - {currency.name}
+                            </CommandItem>
+                          ))}
+                      </CommandGroup>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label className="block text-sm font-medium text-slate-700 mb-2">Account</Label>
-                <Select 
-                  value={selectedAccount} 
-                  onValueChange={setSelectedAccount}
-                  onOpenChange={(open) => {
-                    if (open) handleAccountFocus();
-                    else handleAccountBlur();
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Search accounts..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(accounts as any[])?.map((account: any) => (
-                      <SelectItem key={account.id} value={account.accountName}>
-                        {account.accountName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={isAccountDropdownOpen} onOpenChange={setIsAccountDropdownOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={isAccountDropdownOpen}
+                      className="w-full justify-between"
+                    >
+                      {accountInput || selectedAccount || "Type or select account..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-full p-0">
+                    <Command>
+                      <CommandInput 
+                        placeholder="Type account name or search..." 
+                        value={accountInput}
+                        onValueChange={handleAccountChange}
+                      />
+                      <CommandEmpty>No accounts found. Continue typing to create new account.</CommandEmpty>
+                      <CommandGroup className="max-h-64 overflow-auto">
+                        {(accounts as any[])?.map((account: any) => (
+                          <CommandItem
+                            key={account.id}
+                            value={account.accountName}
+                            onSelect={(currentValue) => {
+                              handleAccountSelect(currentValue);
+                              setIsAccountDropdownOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={`mr-2 h-4 w-4 ${selectedAccount === account.accountName ? "opacity-100" : "opacity-0"}`}
+                            />
+                            {account.accountName}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
 
