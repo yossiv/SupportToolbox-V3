@@ -789,7 +789,16 @@ export default function Games() {
               </div>
               <div>
                 <Label className="block text-sm font-medium text-slate-700 mb-2">Account</Label>
-                <Popover open={isAccountDropdownOpen} onOpenChange={setIsAccountDropdownOpen}>
+                <Popover 
+                  open={isAccountDropdownOpen} 
+                  onOpenChange={(open) => {
+                    setIsAccountDropdownOpen(open);
+                    if (open) {
+                      // Clear search when opening dropdown to show all accounts
+                      setAccountInput("");
+                    }
+                  }}
+                >
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
@@ -797,7 +806,7 @@ export default function Games() {
                       aria-expanded={isAccountDropdownOpen}
                       className="w-full justify-between"
                     >
-                      {accountInput || selectedAccount || "Type or select account..."}
+                      {selectedAccount || "Type or select account..."}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
@@ -806,11 +815,16 @@ export default function Games() {
                       <CommandInput 
                         placeholder="Type account name or search..." 
                         value={accountInput}
-                        onValueChange={handleAccountChange}
+                        onValueChange={(value) => {
+                          setAccountInput(value);
+                          handleAccountChange(value);
+                        }}
                       />
                       <CommandEmpty>No accounts found. Continue typing to create new account.</CommandEmpty>
                       <CommandGroup className="max-h-64 overflow-auto">
-                        {(accounts as any[])?.map((account: any) => (
+                        {(accounts as any[])?.filter((account: any) => 
+                          !accountInput || account.accountName.toLowerCase().includes(accountInput.toLowerCase())
+                        ).map((account: any) => (
                           <CommandItem
                             key={account.id}
                             value={account.accountName}
