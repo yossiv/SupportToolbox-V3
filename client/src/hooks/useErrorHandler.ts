@@ -168,7 +168,9 @@ export function useErrorHandler() {
         "Contact support with the error code"
       ],
       canRetry: true,
-      needsSupport: true
+      needsSupport: true,
+      requestDetails: error.requestDetails,
+      responseDetails: error.responseDetails
     };
   };
 
