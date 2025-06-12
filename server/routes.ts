@@ -1060,10 +1060,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!stsResponse.ok) {
         const errorText = await stsResponse.text();
-        console.error('STS token request failed:', errorText);
+        console.error('STS token request failed:');
+        console.error('Status:', stsResponse.status, stsResponse.statusText);
+        console.error('Response:', errorText);
+        console.error('Request details:', {
+          endpoint: `${stsEndpoint}/connect/token`,
+          clientId: clientId,
+          clientSecret: clientSecret ? '***' : 'MISSING'
+        });
         return res.status(500).json({ 
           message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
-          details: errorText
+          details: errorText,
+          endpoint: stsEndpoint
         });
       }
 
