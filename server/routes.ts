@@ -1319,8 +1319,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/generate-playcheck-url", requireAuth, async (req, res) => {
-    const url = `https://playcheck.example.com/check?account=${req.body.account}`;
-    res.json({ url });
+    try {
+      const { account, agent, dataCenter, clientId, clientSecret } = req.body;
+      
+      if (!account || !agent || !dataCenter || !clientId || !clientSecret) {
+        return res.status(400).json({ 
+          message: "Missing required fields: account, agent, dataCenter, clientId, clientSecret" 
+        });
+      }
+
+      // Determine STS endpoint based on data center
+      const stsEndpoint = dataCenter === 'JPP3' 
+        ? 'https://sts200-support.k2net.io' 
+        : 'https://sts-support.k2net.io';
+      
+      // Determine API endpoint based on data center
+      const apiEndpoint = dataCenter === 'JPP3' 
+        ? 'https://api200-support.k2net.io' 
+        : 'https://api-support.k2net.io';
+
+      // Step 1: Get STS token
+      const stsResponse = await fetch(`${stsEndpoint}/connect/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'grant_type': 'client_credentials',
+          'client_id': clientId,
+          'client_secret': clientSecret,
+        }),
+      });
+
+      if (!stsResponse.ok) {
+        const errorText = await stsResponse.text();
+        return res.status(500).json({ 
+          message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
+          details: errorText,
+          endpoint: stsEndpoint
+        });
+      }
+
+      const tokenData = await stsResponse.json();
+      const accessToken = tokenData.access_token;
+      
+      if (!accessToken) {
+        return res.status(500).json({ message: "No access token received from STS" });
+      }
+
+      // Step 2: Get bet visualizers (playcheck URLs)
+      const playcheckResponse = await fetch(`${apiEndpoint}/api/v1/agents/${agent}/players/${account}/betVisualizers`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'LangCode': 'en_US',
+          'UtcOffset': '0',
+        }),
+      });
+
+      if (!playcheckResponse.ok) {
+        const errorText = await playcheckResponse.text();
+        return res.status(500).json({ 
+          message: `Playcheck request failed: ${playcheckResponse.status} ${playcheckResponse.statusText}`,
+          details: errorText
+        });
+      }
+
+      const playcheckData = await playcheckResponse.json();
+      
+      // Filter out inactive providers (those with mggm.acgcapeta.net URLs)
+      const activeProviders = playcheckData.filter((provider: any) => 
+        !provider.url.includes('mggm.acgcapeta.net/index_cn.html')
+      );
+      
+      // Log audit trail
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("GENERATE_PLAYCHECK", "Account", userEmail, `Generated playcheck URLs for account ${account}`);
+      
+      res.json({ providers: activeProviders });
+      
+    } catch (error: any) {
+      console.error('Playcheck generation error:', error);
+      res.status(500).json({ 
+        message: "Internal server error during playcheck generation",
+        error: error.message
+      });
+    }
   });
 
   const httpServer = createServer(app);
