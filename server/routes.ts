@@ -1138,21 +1138,184 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/player-balances", requireAuth, async (req, res) => {
-    // Mock balance data
-    const balances = [
-      { productName: "Main Wallet", amount: "$1,234.56" },
-      { productName: "Bonus Wallet", amount: "$89.23" }
-    ];
-    res.json(balances);
+    try {
+      const { account, agent, dataCenter, clientId, clientSecret } = req.body;
+      
+      if (!account || !agent || !dataCenter || !clientId || !clientSecret) {
+        return res.status(400).json({ 
+          message: "Missing required fields: account, agent, dataCenter, clientId, clientSecret" 
+        });
+      }
+
+      // Determine STS endpoint based on data center
+      const stsEndpoint = dataCenter === 'JPP3' 
+        ? 'https://sts200-support.k2net.io' 
+        : 'https://sts-support.k2net.io';
+      
+      // Determine API endpoint based on data center
+      const apiEndpoint = dataCenter === 'JPP3' 
+        ? 'https://api200-support.k2net.io' 
+        : 'https://api-support.k2net.io';
+
+      // Step 1: Get STS token
+      const stsResponse = await fetch(`${stsEndpoint}/connect/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'grant_type': 'client_credentials',
+          'client_id': clientId,
+          'client_secret': clientSecret,
+        }),
+      });
+
+      if (!stsResponse.ok) {
+        const errorText = await stsResponse.text();
+        return res.status(500).json({ 
+          message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
+          details: errorText,
+          endpoint: stsEndpoint
+        });
+      }
+
+      const tokenData = await stsResponse.json();
+      const accessToken = tokenData.access_token;
+      
+      if (!accessToken) {
+        return res.status(500).json({ message: "No access token received from STS" });
+      }
+
+      // Step 2: Get player balance
+      const balanceResponse = await fetch(`${apiEndpoint}/api/v1/agents/${agent}/players/${account}/?Properties=balance`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!balanceResponse.ok) {
+        const errorText = await balanceResponse.text();
+        return res.status(500).json({ 
+          message: `Balance check failed: ${balanceResponse.status} ${balanceResponse.statusText}`,
+          details: errorText
+        });
+      }
+
+      const balanceData = await balanceResponse.json();
+      
+      // Log audit trail
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("CHECK_BALANCE", "Account", userEmail, `Checked balance for account ${account}`);
+      
+      res.json(balanceData);
+      
+    } catch (error: any) {
+      console.error('Balance check error:', error);
+      res.status(500).json({ 
+        message: "Internal server error during balance check",
+        error: error.message
+      });
+    }
   });
 
   app.post("/api/transactions", requireAuth, async (req, res) => {
-    const { type, amount, account } = req.body;
-    
-    const userEmail = req.session.user?.email || "unknown";
-    await logAudit("CREATE", "Transaction", userEmail, `${type} of ${amount} for account ${account}`);
-    
-    res.json({ message: `${type} processed successfully`, transactionId: Date.now() });
+    try {
+      const { type, amount, account, agent, dataCenter, clientId, clientSecret } = req.body;
+      
+      if (!type || !amount || !account || !agent || !dataCenter || !clientId || !clientSecret) {
+        return res.status(400).json({ 
+          message: "Missing required fields: type, amount, account, agent, dataCenter, clientId, clientSecret" 
+        });
+      }
+
+      // Determine STS endpoint based on data center
+      const stsEndpoint = dataCenter === 'JPP3' 
+        ? 'https://sts200-support.k2net.io' 
+        : 'https://sts-support.k2net.io';
+      
+      // Determine API endpoint based on data center
+      const apiEndpoint = dataCenter === 'JPP3' 
+        ? 'https://api200-support.k2net.io' 
+        : 'https://api-support.k2net.io';
+
+      // Step 1: Get STS token
+      const stsResponse = await fetch(`${stsEndpoint}/connect/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'grant_type': 'client_credentials',
+          'client_id': clientId,
+          'client_secret': clientSecret,
+        }),
+      });
+
+      if (!stsResponse.ok) {
+        const errorText = await stsResponse.text();
+        return res.status(500).json({ 
+          message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
+          details: errorText,
+          endpoint: stsEndpoint
+        });
+      }
+
+      const tokenData = await stsResponse.json();
+      const accessToken = tokenData.access_token;
+      
+      if (!accessToken) {
+        return res.status(500).json({ message: "No access token received from STS" });
+      }
+
+      // Generate unique transaction ID and idempotency key
+      const externalTransactionId = new Date().toISOString();
+      const idempotencyKey = crypto.randomUUID();
+
+      // Step 2: Process the transaction
+      const transactionResponse = await fetch(`${apiEndpoint}/api/v1/agents/${agent}/WalletTransactions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          'PlayerId': account,
+          'Amount': amount.toString(),
+          'ExternalTransactionId': externalTransactionId,
+          'IdempotencyKey': idempotencyKey,
+          'Type': type === 'deposit' ? 'Deposit' : 'Withdraw',
+        }),
+      });
+
+      if (!transactionResponse.ok) {
+        const errorText = await transactionResponse.text();
+        return res.status(500).json({ 
+          message: `Transaction failed: ${transactionResponse.status} ${transactionResponse.statusText}`,
+          details: errorText
+        });
+      }
+
+      const transactionData = await transactionResponse.json();
+      
+      // Log audit trail
+      const userEmail = req.session.user?.email || "unknown";
+      await logAudit("CREATE", "Transaction", userEmail, `${type} of ${amount} for account ${account}`);
+      
+      res.json({ 
+        message: `${type} processed successfully`, 
+        transactionId: externalTransactionId,
+        idempotencyKey: idempotencyKey,
+        ...transactionData 
+      });
+      
+    } catch (error: any) {
+      console.error('Transaction error:', error);
+      res.status(500).json({ 
+        message: "Internal server error during transaction processing",
+        error: error.message
+      });
+    }
   });
 
   app.post("/api/generate-playcheck-url", requireAuth, async (req, res) => {
