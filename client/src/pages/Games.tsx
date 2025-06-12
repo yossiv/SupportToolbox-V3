@@ -824,7 +824,14 @@ export default function Games() {
                       <CommandGroup className="max-h-64 overflow-auto">
                         {(accounts as any[])?.filter((account: any) => 
                           !accountInput || account.accountName.toLowerCase().includes(accountInput.toLowerCase())
-                        ).map((account: any) => (
+                        ).reduce((uniqueAccounts: any[], account: any) => {
+                          // Remove duplicates by checking if accountName already exists
+                          const isDuplicate = uniqueAccounts.some(existing => existing.accountName === account.accountName);
+                          if (!isDuplicate) {
+                            uniqueAccounts.push(account);
+                          }
+                          return uniqueAccounts;
+                        }, []).map((account: any) => (
                           <CommandItem
                             key={account.id}
                             value={account.accountName}
