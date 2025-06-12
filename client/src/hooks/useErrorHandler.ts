@@ -73,7 +73,9 @@ export function useErrorHandler() {
           "Clear your browser cache if issues persist"
         ],
         canRetry: false,
-        needsSupport: false
+        needsSupport: false,
+        requestDetails: error.requestDetails,
+        responseDetails: error.responseDetails
       };
     }
 
@@ -88,7 +90,9 @@ export function useErrorHandler() {
           "Verify you're using the correct account"
         ],
         canRetry: false,
-        needsSupport: true
+        needsSupport: true,
+        requestDetails: error.requestDetails,
+        responseDetails: error.responseDetails
       };
     }
 
