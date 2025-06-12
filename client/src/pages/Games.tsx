@@ -752,7 +752,7 @@ export default function Games() {
                   Deposit
                 </Button>
                 <Button 
-                  onClick={() => handleTransaction("withdrawal")}
+                  onClick={handleWithdrawClick}
                   className="bg-amber-600 text-white hover:bg-amber-700"
                   disabled={!selectedAccount || isLoading}
                 >
@@ -834,6 +834,118 @@ export default function Games() {
         }}
         onRetry={retryCurrentAction}
       />
+
+      {/* Deposit Dialog */}
+      <Dialog open={showDepositDialog} onOpenChange={setShowDepositDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Deposit Funds</DialogTitle>
+            <DialogDescription>
+              Enter the amount you want to deposit to {selectedAccount}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="deposit-amount" className="text-right">
+                Amount
+              </Label>
+              <Input
+                id="deposit-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={transactionAmount}
+                onChange={(e) => setTransactionAmount(e.target.value)}
+                className="col-span-3"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setShowDepositDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="button" 
+              onClick={() => processTransaction("deposit")}
+              disabled={isProcessingTransaction}
+              className="bg-emerald-600 hover:bg-emerald-700"
+            >
+              {isProcessingTransaction ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Deposit
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Withdraw Dialog */}
+      <Dialog open={showWithdrawDialog} onOpenChange={setShowWithdrawDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Withdraw Funds</DialogTitle>
+            <DialogDescription>
+              Enter the amount you want to withdraw from {selectedAccount}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="withdraw-amount" className="text-right">
+                Amount
+              </Label>
+              <Input
+                id="withdraw-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={transactionAmount}
+                onChange={(e) => setTransactionAmount(e.target.value)}
+                className="col-span-3"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setShowWithdrawDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="button" 
+              onClick={() => processTransaction("withdraw")}
+              disabled={isProcessingTransaction}
+              className="bg-amber-600 hover:bg-amber-700"
+            >
+              {isProcessingTransaction ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Minus className="w-4 h-4 mr-2" />
+                  Withdraw
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
