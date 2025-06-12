@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, ExternalLink, Copy, Plus, Minus, Play, Scale3d, Info, Check, ChevronsUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
@@ -44,6 +45,12 @@ export default function Games() {
   const [statusMessage, setStatusMessage] = useState("Ready to process requests");
   const [apiCallLog, setApiCallLog] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Transaction dialog states
+  const [showDepositDialog, setShowDepositDialog] = useState(false);
+  const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);
+  const [transactionAmount, setTransactionAmount] = useState("");
+  const [isProcessingTransaction, setIsProcessingTransaction] = useState(false);
 
   // Fetch reference data
   const { data: gameProviders } = useQuery({
@@ -300,50 +307,109 @@ export default function Games() {
     }
   };
 
-  const handleTransaction = async (type: "deposit" | "withdrawal") => {
-    if (!selectedAccount) {
+  const handleDepositClick = () => {
+    if (!selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
       toast({
         title: "Missing Information",
-        description: "Please select an account first.",
+        description: "Please select an account and ensure agent fields are populated.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setTransactionAmount("");
+    setShowDepositDialog(true);
+  };
+
+  const handleWithdrawClick = () => {
+    if (!selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
+      toast({
+        title: "Missing Information",
+        description: "Please select an account and ensure agent fields are populated.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setTransactionAmount("");
+    setShowWithdrawDialog(true);
+  };
+
+  const processTransaction = async (type: "deposit" | "withdraw") => {
+    if (!transactionAmount || parseFloat(transactionAmount) <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid amount greater than 0.",
         variant: "destructive",
       });
       return;
     }
 
-    setIsLoading(true);
+    setIsProcessingTransaction(true);
     try {
+      const requestBody = {
+        type,
+        amount: parseFloat(transactionAmount),
+        account: selectedAccount,
+        agent: agentFields.agent,
+        dataCenter: dataCenterToggle ? "JPP2" : "JPP3",
+        clientId: agentFields.clientId,
+        clientSecret: agentFields.clientSecret,
+      };
+
       const response = await fetch("/api/transactions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          type,
-          amount: "100.00",
-          account: selectedAccount,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
-      toast({
-        title: "Success",
-        description: data.message,
-      });
-      setStatusMessage(`${type} processed successfully`);
+      
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: data.message,
+        });
+        setStatusMessage(`${type} of ${transactionAmount} processed successfully`);
+        
+        // Close dialog and reset amount
+        if (type === "deposit") {
+          setShowDepositDialog(false);
+        } else {
+          setShowWithdrawDialog(false);
+        }
+        setTransactionAmount("");
+      } else {
+        // Create enhanced error with request/response details
+        const enhancedError = new Error(data.message || `Failed to process ${type}`);
+        (enhancedError as any).requestDetails = {
+          url: "/api/transactions",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: {...requestBody, clientSecret: "***"}
+        };
+        (enhancedError as any).responseDetails = {
+          status: response.status,
+          statusText: response.statusText,
+          body: data
+        };
+        
+        throw enhancedError;
+      }
     } catch (error) {
       handleError(error, {
         showDialog: true,
-        retryAction: () => handleTransaction(type)
+        retryAction: () => processTransaction(type)
       });
     } finally {
-      setIsLoading(false);
+      setIsProcessingTransaction(false);
     }
   };
 
   const handleCheckBalance = async () => {
-    if (!selectedAccount) {
+    if (!selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
       toast({
         title: "Missing Information",
-        description: "Please select an account first.",
+        description: "Please select an account and ensure agent fields are populated.",
         variant: "destructive",
       });
       return;
@@ -351,16 +417,43 @@ export default function Games() {
 
     setIsLoading(true);
     try {
+      const requestBody = {
+        account: selectedAccount,
+        agent: agentFields.agent,
+        dataCenter: dataCenterToggle ? "JPP2" : "JPP3",
+        clientId: agentFields.clientId,
+        clientSecret: agentFields.clientSecret,
+      };
+
       const response = await fetch("/api/player-balances", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ account: selectedAccount }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
-      setBalances(data);
-      setStatusMessage("Balance retrieved successfully");
+      
+      if (response.ok) {
+        setBalances(Array.isArray(data) ? data : [data]);
+        setStatusMessage("Balance retrieved successfully");
+      } else {
+        // Create enhanced error with request/response details
+        const enhancedError = new Error(data.message || "Failed to check balance");
+        (enhancedError as any).requestDetails = {
+          url: "/api/player-balances",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: {...requestBody, clientSecret: "***"}
+        };
+        (enhancedError as any).responseDetails = {
+          status: response.status,
+          statusText: response.statusText,
+          body: data
+        };
+        
+        throw enhancedError;
+      }
     } catch (error) {
       handleError(error, {
         showDialog: true,
@@ -651,7 +744,7 @@ export default function Games() {
               
               <div className="grid grid-cols-2 gap-2">
                 <Button 
-                  onClick={() => handleTransaction("deposit")}
+                  onClick={handleDepositClick}
                   className="bg-emerald-600 text-white hover:bg-emerald-700"
                   disabled={!selectedAccount || isLoading}
                 >
