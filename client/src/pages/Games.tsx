@@ -148,7 +148,16 @@ export default function Games() {
   // Auto-select first account when endpoint and currency have values
   useEffect(() => {
     if (accounts && accounts.length > 0 && selectedEndpoint && selectedCurrency && !selectedAccount) {
-      setSelectedAccount(accounts[0].accountName);
+      const firstAccount = accounts[0];
+      setSelectedAccount(firstAccount.accountName);
+      
+      // Also populate agent fields automatically
+      setShowAgentFields(true);
+      setAgentFields({
+        agent: firstAccount.accountAgent || "",
+        clientId: "supportasia",
+        clientSecret: "pB9Ke2fjZR5LSpkdyRHMRkzQ4aEyG7"
+      });
     }
   }, [accounts, selectedEndpoint, selectedCurrency, selectedAccount]);
 
