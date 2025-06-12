@@ -51,6 +51,11 @@ export default function Games() {
   const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);
   const [transactionAmount, setTransactionAmount] = useState("");
   const [isProcessingTransaction, setIsProcessingTransaction] = useState(false);
+  
+  // Playcheck dialog states
+  const [showPlaycheckDialog, setShowPlaycheckDialog] = useState(false);
+  const [playcheckProviders, setPlaycheckProviders] = useState<any[]>([]);
+  const [isLoadingPlaycheck, setIsLoadingPlaycheck] = useState(false);
 
   // Fetch reference data
   const { data: gameProviders } = useQuery({
@@ -473,32 +478,76 @@ export default function Games() {
   };
 
   const handlePlaycheck = async () => {
-    if (!selectedAccount) {
+    if (!selectedAccount || !agentFields.agent || !agentFields.clientId || !agentFields.clientSecret) {
       toast({
         title: "Missing Information",
-        description: "Please select an account first.",
+        description: "Please select an account and ensure agent fields are populated.",
         variant: "destructive",
       });
       return;
     }
 
+    setIsLoadingPlaycheck(true);
     try {
+      const requestBody = {
+        account: selectedAccount,
+        agent: agentFields.agent,
+        dataCenter: dataCenterToggle ? "JPP2" : "JPP3",
+        clientId: agentFields.clientId,
+        clientSecret: agentFields.clientSecret,
+      };
+
       const response = await fetch("/api/generate-playcheck-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ account: selectedAccount }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
-      window.open(data.url, "_blank");
-      setStatusMessage("Playcheck URL opened in new window");
+      
+      if (response.ok) {
+        if (data.providers && data.providers.length > 0) {
+          setPlaycheckProviders(data.providers);
+          setShowPlaycheckDialog(true);
+          setStatusMessage(`Found ${data.providers.length} active providers for playcheck`);
+        } else {
+          toast({
+            title: "No Active Providers",
+            description: "No active game providers found for playcheck.",
+            variant: "destructive",
+          });
+        }
+      } else {
+        // Create enhanced error with request/response details
+        const enhancedError = new Error(data.message || "Failed to generate playcheck URLs");
+        (enhancedError as any).requestDetails = {
+          url: "/api/generate-playcheck-url",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: {...requestBody, clientSecret: "***"}
+        };
+        (enhancedError as any).responseDetails = {
+          status: response.status,
+          statusText: response.statusText,
+          body: data
+        };
+        
+        throw enhancedError;
+      }
     } catch (error) {
       handleError(error, {
         showDialog: true,
         retryAction: () => handlePlaycheck()
       });
+    } finally {
+      setIsLoadingPlaycheck(false);
     }
+  };
+
+  const handlePlaycheckProvider = (provider: any) => {
+    window.open(provider.url, "_blank");
+    setStatusMessage(`Opened ${provider.product} playcheck in new window`);
   };
 
   const shouldShowEndpoint = selectedProvider === "SMG" || selectedProvider === "UPG";
@@ -772,19 +821,14 @@ export default function Games() {
               <Button 
                 onClick={handlePlaycheck}
                 className="w-full bg-slate-600 text-white hover:bg-slate-700"
-                disabled={!selectedAccount}
+                disabled={!selectedAccount || isLoadingPlaycheck}
               >
-                <Play className="w-4 h-4 mr-2" />
-                Playcheck
-              </Button>
-              
-              <Button 
-                onClick={handlePlaycheck}
-                className="w-full bg-slate-500 text-white hover:bg-slate-600"
-                disabled={!selectedAccount}
-              >
-                <Play className="w-4 h-4 mr-2" />
-                Playcheck Copy
+                {isLoadingPlaycheck ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Play className="w-4 h-4 mr-2" />
+                )}
+                {isLoadingPlaycheck ? "Loading..." : "Playcheck"}
               </Button>
               
               <Button 
@@ -964,6 +1008,57 @@ export default function Games() {
                   Withdraw
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Playcheck Providers Dialog */}
+      <Dialog open={showPlaycheckDialog} onOpenChange={setShowPlaycheckDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="w-5 h-5 text-blue-500" />
+              Playcheck Providers
+            </DialogTitle>
+            <DialogDescription>
+              Select a game provider to open playcheck in a new window
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-3 max-h-96 overflow-y-auto">
+            {playcheckProviders.map((provider, index) => (
+              <Button
+                key={index}
+                onClick={() => {
+                  handlePlaycheckProvider(provider);
+                  setShowPlaycheckDialog(false);
+                }}
+                className="w-full justify-start bg-slate-50 hover:bg-slate-100 text-slate-900 border border-slate-200"
+                variant="outline"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                      {provider.product.substring(0, 2)}
+                    </div>
+                    <div className="text-left">
+                      <div className="font-medium">{provider.product}</div>
+                      <div className="text-xs text-slate-500">Click to launch playcheck</div>
+                    </div>
+                  </div>
+                  <ExternalLink className="w-4 h-4 text-slate-400" />
+                </div>
+              </Button>
+            ))}
+          </div>
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowPlaycheckDialog(false)}
+            >
+              Cancel
             </Button>
           </DialogFooter>
         </DialogContent>
