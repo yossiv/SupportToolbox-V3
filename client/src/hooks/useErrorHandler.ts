@@ -8,6 +8,18 @@ interface ErrorDetails {
   suggestions?: string[];
   canRetry?: boolean;
   needsSupport?: boolean;
+  requestDetails?: {
+    url: string;
+    method: string;
+    headers?: Record<string, string>;
+    body?: any;
+  };
+  responseDetails?: {
+    status: number;
+    statusText: string;
+    headers?: Record<string, string>;
+    body?: any;
+  };
 }
 
 interface ErrorHandlerOptions {
@@ -44,7 +56,9 @@ export function useErrorHandler() {
           "Contact support if the problem persists"
         ],
         canRetry: true,
-        needsSupport: false
+        needsSupport: false,
+        requestDetails: error.requestDetails,
+        responseDetails: error.responseDetails
       };
     }
 

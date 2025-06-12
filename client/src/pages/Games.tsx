@@ -219,7 +219,22 @@ export default function Games() {
         setStatusMessage("Game URL opened in new window");
       } else {
         setApiCallLog(`API Error: ${JSON.stringify(data)}`);
-        throw new Error(data.message || "Failed to generate game URL");
+        
+        // Create enhanced error with request/response details for debugging
+        const enhancedError = new Error(data.message || "Failed to generate game URL");
+        (enhancedError as any).requestDetails = {
+          url: "/api/generate-game-url",
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: {...requestBody, clientSecret: "***"}
+        };
+        (enhancedError as any).responseDetails = {
+          status: response.status,
+          statusText: response.statusText,
+          body: data
+        };
+        
+        throw enhancedError;
       }
     } catch (error) {
       handleError(error, {
