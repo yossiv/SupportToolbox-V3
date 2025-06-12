@@ -39,6 +39,11 @@ interface ErrorDialogProps {
 export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogProps) {
   const [showDebugDetails, setShowDebugDetails] = useState(false);
   
+  // Debug logging to see if technical details are available
+  console.log('ErrorDialog - error object:', error);
+  console.log('ErrorDialog - has requestDetails:', !!error.requestDetails);
+  console.log('ErrorDialog - has responseDetails:', !!error.responseDetails);
+  
   const handleClose = () => {
     onOpenChange(false);
   };
