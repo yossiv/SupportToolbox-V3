@@ -135,7 +135,7 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
                       {error.requestDetails.headers && (
                         <div>
                           <strong>Headers:</strong>
-                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto">
+                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto max-h-32 overflow-y-auto">
                             {JSON.stringify(error.requestDetails.headers, null, 2)}
                           </pre>
                         </div>
@@ -143,7 +143,7 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
                       {error.requestDetails.body && (
                         <div>
                           <strong>Body:</strong>
-                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto">
+                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto max-h-32 overflow-y-auto">
                             {typeof error.requestDetails.body === 'string' 
                               ? error.requestDetails.body 
                               : JSON.stringify(error.requestDetails.body, null, 2)}
@@ -162,7 +162,7 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
                       {error.responseDetails.headers && (
                         <div>
                           <strong>Headers:</strong>
-                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto">
+                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto max-h-32 overflow-y-auto">
                             {JSON.stringify(error.responseDetails.headers, null, 2)}
                           </pre>
                         </div>
@@ -170,7 +170,7 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
                       {error.responseDetails.body && (
                         <div>
                           <strong>Body:</strong>
-                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto">
+                          <pre className="mt-1 bg-white p-2 rounded border text-xs overflow-x-auto max-h-32 overflow-y-auto">
                             {typeof error.responseDetails.body === 'string' 
                               ? error.responseDetails.body 
                               : JSON.stringify(error.responseDetails.body, null, 2)}
