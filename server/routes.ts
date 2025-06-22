@@ -1114,10 +1114,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Status:', gameUrlResponse.status, gameUrlResponse.statusText);
         console.error('URL:', sessionUrl);
         console.error('Response:', errorText);
+        
+        let userMessage = `Game URL generation failed: ${gameUrlResponse.status} ${gameUrlResponse.statusText}`;
+        
+        if (gameUrlResponse.status === 401) {
+          userMessage = "Authentication failed. The agent or player account may not exist, or credentials don't have permission to access this agent/player combination.";
+        } else if (gameUrlResponse.status === 404) {
+          userMessage = "Agent or player not found. Please verify the agent and account names are correct.";
+        }
+        
         return res.status(500).json({ 
-          message: `Game URL generation failed: ${gameUrlResponse.status} ${gameUrlResponse.statusText}`,
+          message: userMessage,
           details: errorText,
-          url: sessionUrl
+          url: sessionUrl,
+          debugInfo: {
+            agent: agent,
+            account: account,
+            suggestion: "Verify that the agent name and player account exist in the K2 Network system and that your credentials have access to them."
+          }
         });
       }
 
