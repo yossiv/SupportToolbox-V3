@@ -43,6 +43,25 @@ export default function Games() {
   });
   const [balances, setBalances] = useState<any[]>([]);
   const [statusMessage, setStatusMessage] = useState("Ready to process requests");
+
+  // Copy to clipboard function
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({
+        title: "Copied",
+        description: `${label} copied to clipboard`,
+        duration: 2000,
+      });
+    } catch (err) {
+      toast({
+        title: "Copy Failed",
+        description: "Unable to copy to clipboard",
+        variant: "destructive",
+        duration: 2000,
+      });
+    }
+  };
   const [apiCallLog, setApiCallLog] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   
@@ -684,7 +703,19 @@ export default function Games() {
 
               {shouldShowGameFields && !shouldHideGameFields && (
                 <div>
-                  <Label className="block text-sm font-medium text-slate-700 mb-2">Game</Label>
+                  <div className="flex items-center justify-between mb-2">
+                    <Label className="block text-sm font-medium text-slate-700">Game</Label>
+                    {gameCode && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 hover:bg-slate-100"
+                        onClick={() => copyToClipboard(gameCode, "Game code")}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
                   <Popover open={gameSearchOpen} onOpenChange={setGameSearchOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -792,7 +823,19 @@ export default function Games() {
                 </Popover>
               </div>
               <div>
-                <Label className="block text-sm font-medium text-slate-700 mb-2">Account</Label>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="block text-sm font-medium text-slate-700">Account</Label>
+                  {selectedAccount && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 w-6 p-0 hover:bg-slate-100"
+                      onClick={() => copyToClipboard(selectedAccount, "Account name")}
+                    >
+                      <Copy className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
                 <Popover 
                   open={isAccountDropdownOpen} 
                   onOpenChange={(open) => {
@@ -862,7 +905,19 @@ export default function Games() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <Label className="block text-sm font-medium text-slate-700 mb-2">Agent</Label>
+                    <div className="flex items-center justify-between mb-2">
+                      <Label className="block text-sm font-medium text-slate-700">Agent</Label>
+                      {agentFields.agent && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 hover:bg-slate-100"
+                          onClick={() => copyToClipboard(agentFields.agent, "Agent name")}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
                     <Input 
                       value={agentFields.agent} 
                       onChange={(e) => setAgentFields(prev => ({ ...prev, agent: e.target.value }))}
