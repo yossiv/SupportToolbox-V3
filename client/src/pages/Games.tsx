@@ -270,13 +270,17 @@ export default function Games() {
       } else {
         setApiCallLog(`API Error: ${JSON.stringify(data)}`);
         
-        // Create enhanced error with request/response details for debugging
+        // Create enhanced error with request/response details for debugging (credentials sanitized)
         const enhancedError = new Error(data.message || "Failed to generate game URL");
         (enhancedError as any).requestDetails = {
           url: "/api/generate-game-url",
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: {...requestBody, clientSecret: "***"}
+          body: {
+            ...requestBody, 
+            clientId: "***",
+            clientSecret: "***"
+          }
         };
         (enhancedError as any).responseDetails = {
           status: response.status,
