@@ -1077,10 +1077,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           clientId: '***',
           clientSecret: '***'
         });
+        
+        // Enhanced error response with detailed API info
         return res.status(500).json({ 
           message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
           details: errorText,
-          endpoint: stsEndpoint
+          endpoint: stsEndpoint,
+          apiDetails: {
+            requestUrl: `${stsEndpoint}/connect/token`,
+            requestMethod: 'POST',
+            requestHeaders: {
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            requestBody: {
+              grant_type: 'client_credentials',
+              client_id: '***',
+              client_secret: '***'
+            },
+            responseStatus: stsResponse.status,
+            responseStatusText: stsResponse.statusText,
+            responseBody: errorText
+          }
         });
       }
 
