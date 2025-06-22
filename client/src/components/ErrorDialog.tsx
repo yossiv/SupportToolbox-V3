@@ -69,8 +69,8 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[600px] max-h-[80vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <div className="flex items-center gap-3">
             {getErrorIcon()}
             <DialogTitle className="text-lg font-semibold text-gray-900">
@@ -82,7 +82,7 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 overflow-y-auto flex-1 pr-2">
           {error.code && (
             <div className="bg-gray-50 rounded-lg p-3 border">
               <p className="text-sm text-gray-600">
@@ -184,26 +184,27 @@ export function ErrorDialog({ open, onOpenChange, error, onRetry }: ErrorDialogP
             </Collapsible>
           )}
 
-          <div className="flex justify-end gap-3 pt-2">
+        </div>
+        
+        <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 flex-shrink-0">
+          <Button
+            variant="outline"
+            onClick={handleClose}
+            className="flex items-center gap-2"
+          >
+            <X className="h-4 w-4" />
+            Close
+          </Button>
+          
+          {error.canRetry && onRetry && (
             <Button
-              variant="outline"
-              onClick={handleClose}
+              onClick={handleRetry}
               className="flex items-center gap-2"
             >
-              <X className="h-4 w-4" />
-              Close
+              <RefreshCw className="h-4 w-4" />
+              Try Again
             </Button>
-            
-            {error.canRetry && onRetry && (
-              <Button
-                onClick={handleRetry}
-                className="flex items-center gap-2"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Try Again
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
