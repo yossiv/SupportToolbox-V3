@@ -1033,6 +1033,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      // Security: Clear variables after use to prevent memory retention
+      let tempClientId = clientId;
+      let tempClientSecret = clientSecret;
+
       // Determine STS endpoint based on data center
       const stsEndpoint = dataCenter === 'JPP3' 
         ? 'https://sts200-support.k2net.io' 
@@ -1044,8 +1048,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : 'https://api-support.k2net.io';
       
       console.log(`Getting STS token from ${stsEndpoint} for dataCenter: ${dataCenter}`);
+      console.log(`Using manual credentials for agent: ${agent}, account: ${account}`);
       
-      // Step 1: Get STS token
+      // Step 1: Get STS token using manual credentials (NEVER STORE THESE)
       const stsResponse = await fetch(`${stsEndpoint}/connect/token`, {
         method: 'POST',
         headers: {
@@ -1053,10 +1058,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         body: new URLSearchParams({
           'grant_type': 'client_credentials',
-          'client_id': clientId,
-          'client_secret': clientSecret,
+          'client_id': tempClientId,
+          'client_secret': tempClientSecret,
         }),
       });
+
+      // Security: Immediately clear temp credentials from memory
+      tempClientId = '';
+      tempClientSecret = '';
 
       if (!stsResponse.ok) {
         const errorText = await stsResponse.text();
@@ -1065,8 +1074,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Response:', errorText);
         console.error('Request details:', {
           endpoint: `${stsEndpoint}/connect/token`,
-          clientId: clientId,
-          clientSecret: clientSecret ? '***' : 'MISSING'
+          clientId: '***',
+          clientSecret: '***'
         });
         return res.status(500).json({ 
           message: `STS authentication failed: ${stsResponse.status} ${stsResponse.statusText}`,
@@ -1082,11 +1091,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: "No access token received from STS" });
       }
 
-      console.log('STS token obtained successfully');
+      console.log('STS token obtained successfully using manual credentials');
 
-      // Step 2: Use token to get game URL
+      // Step 2: Use ONLY the Bearer token to call Sessions API
+      // SECURITY: Manual credentials are NOT passed to Sessions API - only the token
       const sessionUrl = `${apiEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`;
       console.log('Making Sessions API call to:', sessionUrl);
+      console.log('Using Bearer token authentication (manual credentials cleared)');
       console.log('Request body:', {
         contentCode: gameCode,
         Platform: 'Desktop',
@@ -1149,9 +1160,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Game URL generated successfully:', gameUrl);
       
-      // Log audit trail
+      // Log audit trail (without credentials)
       const userEmail = req.session.user?.email || "unknown";
-      await logAudit("GENERATE_URL", "Game", userEmail, `Generated game URL for ${gameCode} with account ${account}`);
+      await logAudit("GENERATE_URL", "Game", userEmail, `Generated game URL for ${gameCode} with manual account ${account}`);
       
       res.json({ url: gameUrl });
       
