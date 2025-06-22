@@ -1085,7 +1085,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('STS token obtained successfully');
 
       // Step 2: Use token to get game URL
-      const gameUrlResponse = await fetch(`${apiEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`, {
+      const sessionUrl = `${apiEndpoint}/api/v1/agents/${agent}/players/${account}/Sessions`;
+      console.log('Making Sessions API call to:', sessionUrl);
+      console.log('Request body:', {
+        contentCode: gameCode,
+        Platform: 'Desktop',
+        LangCode: language || 'en-US',
+        ContentType: 'Game'
+      });
+
+      const gameUrlResponse = await fetch(sessionUrl, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${accessToken}`,
@@ -1101,10 +1110,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!gameUrlResponse.ok) {
         const errorText = await gameUrlResponse.text();
-        console.error('Game URL request failed:', errorText);
+        console.error('Game URL request failed:');
+        console.error('Status:', gameUrlResponse.status, gameUrlResponse.statusText);
+        console.error('URL:', sessionUrl);
+        console.error('Response:', errorText);
         return res.status(500).json({ 
           message: `Game URL generation failed: ${gameUrlResponse.status} ${gameUrlResponse.statusText}`,
-          details: errorText
+          details: errorText,
+          url: sessionUrl
         });
       }
 
