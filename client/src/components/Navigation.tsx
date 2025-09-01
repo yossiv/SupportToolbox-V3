@@ -19,7 +19,18 @@ export function Navigation() {
 
   const handleLogout = async () => {
     try {
-      await logout();
+      // Check if user is authenticated via SAML by looking at user.id format
+      if (user && typeof user.id === 'string' && user.id.includes('@')) {
+        // SAML logout
+        await fetch("/api/saml-logout", { 
+          method: "POST", 
+          credentials: "include" 
+        });
+        window.location.href = "/login";
+      } else {
+        // Legacy logout
+        await logout();
+      }
     } catch (error) {
       console.error("Logout failed:", error);
     }
