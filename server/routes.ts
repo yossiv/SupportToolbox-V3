@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import session from "express-session";
 import MemoryStore from "memorystore";
+import passport from "passport";
 import { storage } from "./storage";
 import { 
   loginSchema, registerSchema, changePasswordSchema,
@@ -11,6 +12,7 @@ import bcrypt from "bcrypt";
 import multer from "multer";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "./emailService";
+import { configureSamlAuth, getSamlMetadata, type SamlUser } from "./samlAuth";
 
 const MemoryStoreSession = MemoryStore(session);
 
@@ -18,6 +20,7 @@ declare module "express-session" {
   interface SessionData {
     userId?: number;
     user?: User;
+    samlUser?: SamlUser;
   }
 }
 
@@ -39,17 +42,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     })
   );
 
-  // Middleware to check authentication
+  // Initialize Passport and SAML
+  app.use(passport.initialize());
+  app.use(passport.session());
+  configureSamlAuth();
+
+  // Middleware to check authentication (supports both SAML and legacy auth)
   const requireAuth = (req: any, res: any, next: any) => {
-    if (!req.session?.userId) {
+    if (!req.session?.userId && !req.session?.samlUser) {
       return res.status(401).json({ message: "Unauthorized" });
     }
     next();
   };
 
-  // Middleware to check role
+  // Middleware to check role (supports both SAML and legacy auth)
   const requireRole = (roles: string[]) => (req: any, res: any, next: any) => {
-    if (!req.session?.user || !roles.includes(req.session.user.role)) {
+    const user = req.session?.user || req.session?.samlUser;
+    if (!user || !roles.includes(user.role)) {
       return res.status(403).json({ message: "Forbidden" });
     }
     next();
@@ -67,7 +76,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   };
 
-  // Authentication routes
+  // SAML Authentication routes
+  app.get("/auth/saml", passport.authenticate("saml", { failureRedirect: "/login" }));
+
+  app.post("/auth/saml/callback", 
+    passport.authenticate("saml", { failureRedirect: "/login" }),
+    (req: any, res) => {
+      // Store SAML user in session
+      req.session.samlUser = req.user;
+      console.log('SAML callback successful, redirecting user:', req.user?.email);
+      res.redirect("/");
+    }
+  );
+
+  app.get("/auth/saml/metadata", (req, res) => {
+    res.set("Content-Type", "text/xml");
+    res.send(getSamlMetadata());
+  });
+
+  app.post("/api/saml-logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Session destruction error:', err);
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  // Configuration endpoint for SAML setup
+  app.get("/api/saml-config", (req, res) => {
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const host = process.env.REPL_SLUG ? 
+      `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 
+      'localhost:5000';
+
+    res.json({
+      entityId: `${protocol}://${host}`,
+      acsUrl: `${protocol}://${host}/auth/saml/callback`,
+      metadataUrl: `${protocol}://${host}/auth/saml/metadata`,
+      nameIdFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
+      configured: !!(process.env.OKTA_SAML_SSO_URL && process.env.OKTA_SAML_ISSUER && process.env.OKTA_SAML_CERT)
+    });
+  });
+
+  // Legacy authentication routes (kept for backward compatibility)
   app.post("/api/register", async (req, res) => {
     try {
       const data = registerSchema.parse(req.body);
@@ -133,7 +186,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/api/me", requireAuth, (req, res) => {
-    res.json({ user: req.session.user });
+    const user = req.session.user || req.session.samlUser;
+    if (user) {
+      res.json({ user });
+    } else {
+      res.status(401).json({ message: "Unauthorized" });
+    }
   });
 
   app.post("/api/change-password", requireAuth, async (req, res) => {
