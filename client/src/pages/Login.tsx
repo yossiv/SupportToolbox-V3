@@ -103,24 +103,6 @@ export default function Login() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-slate-600">
-              Don't have an account?{" "}
-              <Link href="/register">
-                <a className="text-primary hover:text-primary/80 font-medium">
-                  Register here
-                </a>
-              </Link>
-            </p>
-            <p className="text-sm text-slate-600 mt-2">
-              <Link href="/forgot-password">
-                <a className="text-primary hover:text-primary/80 font-medium">
-                  Forgot your password?
-                </a>
-              </Link>
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>
