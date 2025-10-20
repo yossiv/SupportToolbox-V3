@@ -74,10 +74,8 @@ export default function AdminSamlSettings() {
         enabled: data.enabled,
         ...(data.certificate ? { certificate: data.certificate } : {})
       };
-      return await apiRequest("/api/admin/saml-settings", {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
+      const res = await apiRequest("PUT", "/api/admin/saml-settings", payload);
+      return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/saml-settings"] });
@@ -97,9 +95,8 @@ export default function AdminSamlSettings() {
 
   const testMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("/api/admin/saml-settings/test", {
-        method: "POST",
-      });
+      const res = await apiRequest("POST", "/api/admin/saml-settings/test");
+      return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/saml-settings"] });
