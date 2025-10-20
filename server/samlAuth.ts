@@ -6,11 +6,11 @@ import type { Profile, VerifyWithoutRequest } from "@node-saml/passport-saml";
 interface SamlConfig {
   entryPoint: string;
   issuer: string;
-  cert: string;
+  idpCert: string;
   callbackUrl: string;
   acceptedClockSkewMs?: number;
   attributeConsumingServiceIndex?: string;
-  authnContext?: string;
+  authnContext?: string[];
   forceAuthn?: boolean;
   skipRequestCompression?: boolean;
   protocol?: string;
@@ -32,14 +32,17 @@ function getSamlConfig(): SamlConfig {
     `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 
     'localhost:5000';
   
+  // SP Entity ID - this should match what was configured in Okta's "Audience URI (SP Entity ID)"
+  const spEntityId = `${protocol}://${host}`;
+  
   return {
     entryPoint: process.env.OKTA_SAML_SSO_URL || '',
-    issuer: process.env.OKTA_SAML_ISSUER || '',
-    cert: process.env.OKTA_SAML_CERT || '',
+    issuer: spEntityId,
+    idpCert: process.env.OKTA_SAML_CERT || '',
     callbackUrl: `${protocol}://${host}/auth/saml/callback`,
     acceptedClockSkewMs: -1,
     attributeConsumingServiceIndex: "false",
-    authnContext: "http://schemas.microsoft.com/ws/2008/06/identity/authenticationmethod/password",
+    authnContext: ["http://schemas.microsoft.com/ws/2008/06/identity/authenticationmethod/password"],
     forceAuthn: false,
     skipRequestCompression: true,
   };
@@ -80,8 +83,8 @@ export function configureSamlAuth(): void {
   const samlConfig = getSamlConfig();
 
   // Validate required configuration
-  if (!samlConfig.entryPoint || !samlConfig.issuer || !samlConfig.cert) {
-    console.warn('SAML configuration incomplete. Please set OKTA_SAML_SSO_URL, OKTA_SAML_ISSUER, and OKTA_SAML_CERT environment variables.');
+  if (!samlConfig.entryPoint || !samlConfig.idpCert) {
+    console.warn('SAML configuration incomplete. Please set OKTA_SAML_SSO_URL and OKTA_SAML_CERT environment variables.');
     return;
   }
 
