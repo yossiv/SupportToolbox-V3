@@ -1,10 +1,11 @@
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
-  currencies, contentTypes, platforms, launchTypes, languages,
+  currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
   type User, type InsertUser, type Game, type InsertGame, 
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
-  type Platform, type LaunchType, type Language
+  type Platform, type LaunchType, type Language, type SamlSettings,
+  type InsertSamlSettings, type UpdateSamlSettings
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { DatabaseStorage } from "./dbStorage";
@@ -94,6 +95,12 @@ export interface IStorage {
   createLanguage(data: Omit<Language, 'id'>): Promise<Language>;
   updateLanguage(id: number, data: Partial<Language>): Promise<Language | undefined>;
   deleteLanguage(id: number): Promise<boolean>;
+
+  // SAML settings operations
+  getSamlSettings(): Promise<SamlSettings | undefined>;
+  createSamlSettings(data: InsertSamlSettings): Promise<SamlSettings>;
+  updateSamlSettings(data: UpdateSamlSettings): Promise<SamlSettings | undefined>;
+  updateSamlTestResult(result: { lastTestedAt: Date; lastTestResult: string }): Promise<void>;
 }
 
 export class MemStorage implements IStorage {

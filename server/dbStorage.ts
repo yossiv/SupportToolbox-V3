@@ -2,11 +2,12 @@ import { eq, and } from "drizzle-orm";
 import { db } from "./db";
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
-  currencies, contentTypes, platforms, launchTypes, languages,
+  currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
   type User, type InsertUser, type Game, type InsertGame, 
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
-  type Platform, type LaunchType, type Language
+  type Platform, type LaunchType, type Language, type SamlSettings,
+  type InsertSamlSettings, type UpdateSamlSettings
 } from "@shared/schema";
 import { IStorage } from "./storage";
 import bcrypt from "bcrypt";
@@ -347,5 +348,37 @@ export class DatabaseStorage implements IStorage {
   async deleteLanguage(id: number): Promise<boolean> {
     const result = await db.delete(languages).where(eq(languages.id, id));
     return result.rowCount > 0;
+  }
+
+  // SAML settings operations
+  async getSamlSettings(): Promise<SamlSettings | undefined> {
+    const result = await db.select().from(samlSettings).limit(1);
+    return result[0];
+  }
+
+  async createSamlSettings(data: InsertSamlSettings): Promise<SamlSettings> {
+    const result = await db.insert(samlSettings).values(data).returning();
+    return result[0];
+  }
+
+  async updateSamlSettings(data: UpdateSamlSettings): Promise<SamlSettings | undefined> {
+    const existing = await this.getSamlSettings();
+    if (!existing) {
+      return undefined;
+    }
+    const result = await db.update(samlSettings)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(samlSettings.id, existing.id))
+      .returning();
+    return result[0];
+  }
+
+  async updateSamlTestResult(result: { lastTestedAt: Date; lastTestResult: string }): Promise<void> {
+    const existing = await this.getSamlSettings();
+    if (existing) {
+      await db.update(samlSettings)
+        .set({ ...result, updatedAt: new Date() })
+        .where(eq(samlSettings.id, existing.id));
+    }
   }
 }

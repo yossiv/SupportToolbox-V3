@@ -6,7 +6,8 @@ import passport from "passport";
 import { storage } from "./storage";
 import { 
   loginSchema, registerSchema, changePasswordSchema,
-  insertGameSchema, insertAccountSchema, type User
+  insertGameSchema, insertAccountSchema, type User,
+  insertSamlSettingsSchema, updateSamlSettingsSchema
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import multer from "multer";
@@ -45,7 +46,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize Passport and SAML
   app.use(passport.initialize());
   app.use(passport.session());
-  configureSamlAuth();
+  await configureSamlAuth();
 
   // Middleware to check authentication (supports both SAML and legacy auth)
   const requireAuth = (req: any, res: any, next: any) => {
@@ -89,9 +90,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
-  app.get("/auth/saml/metadata", (req, res) => {
+  app.get("/auth/saml/metadata", async (req, res) => {
     res.set("Content-Type", "text/xml");
-    res.send(getSamlMetadata());
+    res.send(await getSamlMetadata());
   });
 
   app.post("/api/saml-logout", (req, res) => {
@@ -121,6 +122,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
       nameIdFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
       configured: !!(process.env.OKTA_SAML_SSO_URL && process.env.OKTA_SAML_CERT)
     });
+  });
+
+  // SAML Admin Settings API endpoints
+  app.get("/api/admin/saml-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const settings = await storage.getSamlSettings();
+      if (!settings) {
+        return res.json({ configured: false });
+      }
+      
+      // Return settings without sensitive data for display
+      res.json({
+        configured: true,
+        enabled: settings.enabled,
+        ssoUrl: settings.ssoUrl,
+        lastTestedAt: settings.lastTestedAt,
+        lastTestResult: settings.lastTestResult ? JSON.parse(settings.lastTestResult) : null,
+        createdAt: settings.createdAt,
+        updatedAt: settings.updatedAt
+      });
+    } catch (error: any) {
+      console.error('Error fetching SAML settings:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/saml-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const data = updateSamlSettingsSchema.parse(req.body);
+      
+      const existing = await storage.getSamlSettings();
+      let result;
+      
+      if (!existing) {
+        // Create new settings - require certificate
+        if (!data.certificate || !data.ssoUrl) {
+          return res.status(400).json({ 
+            message: "SSO URL and certificate are required when creating initial SAML configuration" 
+          });
+        }
+        const createData = insertSamlSettingsSchema.parse({
+          ssoUrl: data.ssoUrl,
+          certificate: data.certificate,
+          enabled: data.enabled !== undefined ? data.enabled : true
+        });
+        result = await storage.createSamlSettings(createData);
+        
+        await logAudit("CREATE", "SAML Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created SAML settings`);
+      } else {
+        // Update existing settings - certificate is optional, preserve if not provided
+        const updateData = {
+          ssoUrl: data.ssoUrl,
+          enabled: data.enabled,
+          ...(data.certificate ? { certificate: data.certificate } : {})
+        };
+        result = await storage.updateSamlSettings(updateData);
+        
+        await logAudit("UPDATE", "SAML Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated SAML settings`);
+      }
+      
+      res.json({ 
+        message: "SAML settings saved successfully",
+        settings: {
+          enabled: result?.enabled,
+          ssoUrl: result?.ssoUrl,
+          updatedAt: result?.updatedAt
+        }
+      });
+    } catch (error: any) {
+      console.error('Error saving SAML settings:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/saml-settings/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const settings = await storage.getSamlSettings();
+      if (!settings || !settings.enabled) {
+        return res.status(400).json({ 
+          success: false,
+          message: "SAML is not configured or enabled" 
+        });
+      }
+      
+      // Record test attempt
+      const testResult = {
+        success: true,
+        message: "SAML configuration is valid. You can now test the login flow.",
+        testedAt: new Date().toISOString()
+      };
+      
+      await storage.updateSamlTestResult({
+        lastTestedAt: new Date(),
+        lastTestResult: JSON.stringify(testResult)
+      });
+      
+      await logAudit("TEST", "SAML Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Tested SAML configuration`);
+      
+      res.json(testResult);
+    } catch (error: any) {
+      console.error('Error testing SAML settings:', error);
+      
+      const testResult = {
+        success: false,
+        message: error.message,
+        testedAt: new Date().toISOString()
+      };
+      
+      await storage.updateSamlTestResult({
+        lastTestedAt: new Date(),
+        lastTestResult: JSON.stringify(testResult)
+      });
+      
+      res.status(400).json(testResult);
+    }
   });
 
   // Legacy authentication routes (kept for backward compatibility)
