@@ -106,12 +106,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Configuration endpoint for SAML setup
   app.get("/api/saml-config", (req, res) => {
-    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    
     // Use REPLIT_DEV_DOMAIN for the actual external domain
     const host = process.env.REPLIT_DEV_DOMAIN || 
                  process.env.REPLIT_DOMAINS?.split(',')[0] ||
                  (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 'localhost:5000');
+    
+    // Use https for external Replit domains, http for localhost
+    const protocol = host.includes('localhost') ? 'http' : 'https';
 
     res.json({
       entityId: `${protocol}://${host}`,

@@ -27,12 +27,13 @@ export interface SamlUser extends Record<string, unknown> {
 
 // Get SAML configuration from environment variables
 function getSamlConfig(): SamlConfig {
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-  
   // Use REPLIT_DEV_DOMAIN for the actual external domain
   const host = process.env.REPLIT_DEV_DOMAIN || 
                process.env.REPLIT_DOMAINS?.split(',')[0] ||
                (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 'localhost:5000');
+  
+  // Use https for external Replit domains, http for localhost
+  const protocol = host.includes('localhost') ? 'http' : 'https';
   
   // SP Entity ID - this should match what was configured in Okta's "Audience URI (SP Entity ID)"
   const spEntityId = `${protocol}://${host}`;
@@ -146,12 +147,14 @@ export function configureSamlAuth(): void {
 // Get SAML metadata for Okta configuration
 export function getSamlMetadata(): string {
   const samlConfig = getSamlConfig();
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
   
   // Use REPLIT_DEV_DOMAIN for the actual external domain
   const host = process.env.REPLIT_DEV_DOMAIN || 
                process.env.REPLIT_DOMAINS?.split(',')[0] ||
                (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 'localhost:5000');
+  
+  // Use https for external Replit domains, http for localhost
+  const protocol = host.includes('localhost') ? 'http' : 'https';
 
   return `<?xml version="1.0"?>
 <md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"
