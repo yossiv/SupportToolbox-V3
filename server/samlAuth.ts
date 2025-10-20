@@ -1,6 +1,6 @@
 import passport from "passport";
 import { Strategy as SamlStrategy } from "@node-saml/passport-saml";
-import type { Profile, VerifyWithoutRequest } from "@node-saml/passport-saml";
+import type { Profile, VerifiedCallback, VerifyWithoutRequest } from "@node-saml/passport-saml";
 
 // SAML Configuration interface
 interface SamlConfig {
@@ -17,7 +17,7 @@ interface SamlConfig {
 }
 
 // User profile interface
-export interface SamlUser {
+export interface SamlUser extends Record<string, unknown> {
   id: string;
   email: string;
   name: string;
@@ -88,42 +88,45 @@ export function configureSamlAuth(): void {
     return;
   }
 
-  const samlStrategy = new SamlStrategy(
-    samlConfig,
-    (profile: Profile, done: VerifyWithoutRequest) => {
-      try {
-        // Extract user information from SAML profile
-        const email = profile.nameID || 
-                     (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ||
-                     (profile as any)['email'] ||
-                     (profile as any)['EmailAddress'];
-
-        const name = (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ||
-                    (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/displayname'] ||
-                    (profile as any)['DisplayName'] ||
-                    (profile as any)['name'] ||
-                    email;
-
-        if (!email) {
-          return done(new Error('No email found in SAML response'), undefined);
-        }
-
-        const user: SamlUser = {
-          id: email,
-          email: email,
-          name: name || email,
-          role: mapUserRole(profile),
-          groups: (profile as any)['groups'] || []
-        };
-
-        console.log('SAML authentication successful:', { email: user.email, name: user.name, role: user.role });
-        return done(null, user);
-      } catch (error) {
-        console.error('SAML profile processing error:', error);
-        return done(error as Error, undefined);
+  const verifyCallback: VerifyWithoutRequest = (profile: Profile | null, done: VerifiedCallback) => {
+    try {
+      if (!profile) {
+        return done(new Error('No profile returned from SAML'));
       }
+
+      // Extract user information from SAML profile
+      const email = profile.nameID || 
+                   (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'] ||
+                   (profile as any)['email'] ||
+                   (profile as any)['EmailAddress'];
+
+      const name = (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] ||
+                  (profile as any)['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/displayname'] ||
+                  (profile as any)['DisplayName'] ||
+                  (profile as any)['name'] ||
+                  email;
+
+      if (!email) {
+        return done(new Error('No email found in SAML response'));
+      }
+
+      const user: SamlUser = {
+        id: email,
+        email: email,
+        name: name || email,
+        role: mapUserRole(profile),
+        groups: (profile as any)['groups'] || []
+      };
+
+      console.log('SAML authentication successful:', { email: user.email, name: user.name, role: user.role });
+      return done(null, user);
+    } catch (error) {
+      console.error('SAML profile processing error:', error);
+      return done(error as Error);
     }
-  );
+  };
+
+  const samlStrategy = new SamlStrategy(samlConfig, verifyCallback, verifyCallback);
 
   passport.use('saml', samlStrategy);
 
