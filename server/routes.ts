@@ -107,16 +107,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Configuration endpoint for SAML setup
   app.get("/api/saml-config", (req, res) => {
     const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    const host = process.env.REPL_SLUG ? 
-      `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 
-      'localhost:5000';
+    
+    // Use REPLIT_DEV_DOMAIN for the actual external domain
+    const host = process.env.REPLIT_DEV_DOMAIN || 
+                 process.env.REPLIT_DOMAINS?.split(',')[0] ||
+                 (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co` : 'localhost:5000');
 
     res.json({
       entityId: `${protocol}://${host}`,
       acsUrl: `${protocol}://${host}/auth/saml/callback`,
       metadataUrl: `${protocol}://${host}/auth/saml/metadata`,
       nameIdFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
-      configured: !!(process.env.OKTA_SAML_SSO_URL && process.env.OKTA_SAML_ISSUER && process.env.OKTA_SAML_CERT)
+      configured: !!(process.env.OKTA_SAML_SSO_URL && process.env.OKTA_SAML_CERT)
     });
   });
 
