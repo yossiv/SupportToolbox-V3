@@ -91,6 +91,13 @@ export function Navigation() {
                         Data Management
                       </a>
                     </Link>
+                    <Link href="/admin/saml-settings">
+                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
+                        location === "/admin/saml-settings" ? "text-primary" : ""
+                      }`}>
+                        SAML Settings
+                      </a>
+                    </Link>
                   </>
                 )}
                 

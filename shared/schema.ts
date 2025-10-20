@@ -94,6 +94,17 @@ export const languages = pgTable("languages", {
   name: text("name").notNull(),
 });
 
+export const samlSettings = pgTable("saml_settings", {
+  id: serial("id").primaryKey(),
+  ssoUrl: text("sso_url").notNull(),
+  certificate: text("certificate").notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  lastTestedAt: timestamp("last_tested_at"),
+  lastTestResult: text("last_test_result"), // JSON string with test results
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -114,6 +125,14 @@ export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
   id: true,
   timestamp: true,
 });
+
+export const insertSamlSettingsSchema = createInsertSchema(samlSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updateSamlSettingsSchema = insertSamlSettingsSchema.partial();
 
 // Validation schemas
 export const loginSchema = z.object({
@@ -153,3 +172,6 @@ export type ContentType = typeof contentTypes.$inferSelect;
 export type Platform = typeof platforms.$inferSelect;
 export type LaunchType = typeof launchTypes.$inferSelect;
 export type Language = typeof languages.$inferSelect;
+export type SamlSettings = typeof samlSettings.$inferSelect;
+export type InsertSamlSettings = z.infer<typeof insertSamlSettingsSchema>;
+export type UpdateSamlSettings = z.infer<typeof updateSamlSettingsSchema>;

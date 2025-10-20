@@ -1,6 +1,7 @@
 import passport from "passport";
 import { Strategy as SamlStrategy } from "@node-saml/passport-saml";
 import type { Profile, VerifiedCallback, VerifyWithoutRequest } from "@node-saml/passport-saml";
+import { storage } from "./storage";
 
 // SAML Configuration interface
 interface SamlConfig {
@@ -25,8 +26,8 @@ export interface SamlUser extends Record<string, unknown> {
   groups?: string[];
 }
 
-// Get SAML configuration from environment variables
-function getSamlConfig(): SamlConfig {
+// Get SAML configuration from database with fallback to environment variables
+async function getSamlConfig(): Promise<SamlConfig> {
   // Use REPLIT_DEV_DOMAIN for the actual external domain
   const host = process.env.REPLIT_DEV_DOMAIN || 
                process.env.REPLIT_DOMAINS?.split(',')[0] ||
@@ -38,10 +39,34 @@ function getSamlConfig(): SamlConfig {
   // SP Entity ID - this should match what was configured in Okta's "Audience URI (SP Entity ID)"
   const spEntityId = `${protocol}://${host}`;
   
+  // Try to get configuration from database first
+  let entryPoint = '';
+  let certificate = '';
+  
+  try {
+    const dbSettings = await storage.getSamlSettings();
+    if (dbSettings && dbSettings.enabled) {
+      entryPoint = dbSettings.ssoUrl;
+      certificate = dbSettings.certificate;
+      console.log('Using SAML configuration from database');
+    }
+  } catch (error) {
+    console.warn('Failed to load SAML settings from database:', error);
+  }
+  
+  // Fallback to environment variables if database config not available
+  if (!entryPoint || !certificate) {
+    entryPoint = process.env.OKTA_SAML_SSO_URL || '';
+    certificate = process.env.OKTA_SAML_CERT || '';
+    if (entryPoint && certificate) {
+      console.log('Using SAML configuration from environment variables');
+    }
+  }
+  
   return {
-    entryPoint: process.env.OKTA_SAML_SSO_URL || '',
+    entryPoint,
     issuer: spEntityId,
-    idpCert: process.env.OKTA_SAML_CERT || '',
+    idpCert: certificate,
     callbackUrl: `${protocol}://${host}/auth/saml/callback`,
     acceptedClockSkewMs: -1,
     attributeConsumingServiceIndex: "false",
@@ -82,12 +107,12 @@ function mapUserRole(profile: Profile): string {
 }
 
 // Configure SAML strategy
-export function configureSamlAuth(): void {
-  const samlConfig = getSamlConfig();
+export async function configureSamlAuth(): Promise<void> {
+  const samlConfig = await getSamlConfig();
 
   // Validate required configuration
   if (!samlConfig.entryPoint || !samlConfig.idpCert) {
-    console.warn('SAML configuration incomplete. Please set OKTA_SAML_SSO_URL and OKTA_SAML_CERT environment variables.');
+    console.warn('SAML configuration incomplete. Configure via Admin > SAML Settings or set OKTA_SAML_SSO_URL and OKTA_SAML_CERT environment variables.');
     return;
   }
 
@@ -145,8 +170,8 @@ export function configureSamlAuth(): void {
 }
 
 // Get SAML metadata for Okta configuration
-export function getSamlMetadata(): string {
-  const samlConfig = getSamlConfig();
+export async function getSamlMetadata(): Promise<string> {
+  const samlConfig = await getSamlConfig();
   
   // Use REPLIT_DEV_DOMAIN for the actual external domain
   const host = process.env.REPLIT_DEV_DOMAIN || 
