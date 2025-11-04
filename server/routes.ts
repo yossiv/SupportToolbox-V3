@@ -274,7 +274,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = loginSchema.parse(req.body);
       
-      const user = await storage.getUserByEmail(data.email);
+      // Username field is used for email lookup
+      const user = await storage.getUserByEmail(data.username);
       if (!user) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
