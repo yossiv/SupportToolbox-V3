@@ -19,17 +19,17 @@ export const hasRole = (user: AuthUser | null, roles: string[]): boolean => {
 };
 
 export const canManageUsers = (user: AuthUser | null): boolean => {
-  return hasRole(user, ["admin"]);
+  return hasRole(user, ["super_admin", "admin"]);
 };
 
 export const canAddContent = (user: AuthUser | null): boolean => {
-  return hasRole(user, ["contributor", "admin"]);
+  return hasRole(user, ["super_admin", "contributor", "admin"]);
 };
 
 export const canViewAuditLog = (user: AuthUser | null): boolean => {
-  return hasRole(user, ["admin", "auditor"]);
+  return hasRole(user, ["super_admin", "admin", "auditor"]);
 };
 
 export const canViewGames = (user: AuthUser | null): boolean => {
-  return hasRole(user, ["viewer", "contributor", "admin"]);
+  return hasRole(user, ["super_admin", "viewer", "contributor", "admin"]);
 };
