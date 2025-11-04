@@ -427,7 +427,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Role Management API endpoints
-  app.get("/api/admin/roles", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/admin/roles", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const roles = await storage.getAllRoles();
       res.json(roles);
@@ -437,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/roles", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/roles", requireAuth, requireRole(["super_admin"]), async (req, res) => {
     try {
       const role = await storage.createRole(req.body);
       await logAudit("CREATE", "Role", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created role: ${role.name}`);
@@ -448,7 +448,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/roles/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/admin/roles/:id", requireAuth, requireRole(["super_admin"]), async (req, res) => {
     try {
       const role = await storage.updateRole(parseInt(req.params.id), req.body);
       if (!role) {
@@ -462,7 +462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/admin/roles/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/admin/roles/:id", requireAuth, requireRole(["super_admin"]), async (req, res) => {
     try {
       const success = await storage.deleteRole(parseInt(req.params.id));
       if (!success) {
@@ -477,7 +477,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Role Group Mapping API endpoints
-  app.get("/api/admin/role-group-mappings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/admin/role-group-mappings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const mappings = await storage.getAllRoleGroupMappings();
       res.json(mappings);
@@ -487,7 +487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/role-group-mappings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/role-group-mappings", requireAuth, requireRole(["super_admin"]), async (req, res) => {
     try {
       const mapping = await storage.createRoleGroupMapping(req.body);
       await logAudit("CREATE", "Role Group Mapping", req.session.user?.email || req.session.samlUser?.email || "unknown", `Mapped Okta group ${mapping.oktaGroup} to role ${mapping.roleKey}`);
@@ -498,7 +498,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/admin/role-group-mappings/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/admin/role-group-mappings/:id", requireAuth, requireRole(["super_admin"]), async (req, res) => {
     try {
       const success = await storage.deleteRoleGroupMapping(parseInt(req.params.id));
       if (!success) {
