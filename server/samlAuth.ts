@@ -109,6 +109,15 @@ export async function configureSamlAuth(): Promise<void> {
     return;
   }
 
+  console.log('Configuring SAML authentication with SSO URL:', samlConfig.entryPoint);
+
+  // Unregister existing SAML strategy if it exists (for reconfiguration)
+  try {
+    (passport as any).unuse('saml');
+  } catch (e) {
+    // Strategy doesn't exist yet, which is fine
+  }
+
   const verifyCallback: VerifyWithoutRequest = async (profile: Profile | null, done: VerifiedCallback) => {
     try {
       if (!profile) {
