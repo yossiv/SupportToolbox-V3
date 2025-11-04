@@ -13,6 +13,7 @@ import Games from "@/pages/Games";
 import AddGame from "@/pages/AddGame";
 import AddPlayer from "@/pages/AddPlayer";
 import Administration from "@/pages/Administration";
+import AuditLogs from "@/pages/AuditLogs";
 import DataManagement from "@/pages/DataManagement";
 import NotFound from "@/pages/not-found";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
@@ -95,6 +96,12 @@ function Router() {
           <Route path="/administration">
             <ProtectedRoute requiredRoles={["admin"]}>
               <Administration />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/audit-logs">
+            <ProtectedRoute requiredRoles={["admin", "auditor"]}>
+              <AuditLogs />
             </ProtectedRoute>
           </Route>
           

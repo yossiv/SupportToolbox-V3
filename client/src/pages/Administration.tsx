@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Users, FileText, Shield, Bell, Webhook } from "lucide-react";
 import AdminSamlSettings from "@/pages/AdminSamlSettings";
@@ -9,7 +10,14 @@ import Notifications from "@/pages/Notifications";
 import WebhookSettings from "@/pages/WebhookSettings";
 
 export default function Administration() {
-  const [activeTab, setActiveTab] = useState("users");
+  const [location] = useLocation();
+  const params = new URLSearchParams(location.split('?')[1] || '');
+  const tabFromUrl = params.get('tab') || 'users';
+  const [activeTab, setActiveTab] = useState(tabFromUrl);
+
+  useEffect(() => {
+    setActiveTab(tabFromUrl);
+  }, [tabFromUrl]);
 
   return (
     <div className="min-h-screen bg-slate-50">
