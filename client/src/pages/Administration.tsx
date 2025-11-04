@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Users, FileText, Shield, Bell, Webhook } from "lucide-react";
 import AdminSamlSettings from "@/pages/AdminSamlSettings";
@@ -10,14 +9,38 @@ import Notifications from "@/pages/Notifications";
 import WebhookSettings from "@/pages/WebhookSettings";
 
 export default function Administration() {
-  const [location] = useLocation();
-  const params = new URLSearchParams(location.split('?')[1] || '');
-  const tabFromUrl = params.get('tab') || 'users';
-  const [activeTab, setActiveTab] = useState(tabFromUrl);
+  const getTabFromUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('tab') || 'users';
+  };
+
+  const [activeTab, setActiveTab] = useState(getTabFromUrl());
 
   useEffect(() => {
-    setActiveTab(tabFromUrl);
-  }, [tabFromUrl]);
+    const handleLocationChange = () => {
+      setActiveTab(getTabFromUrl());
+    };
+
+    // Listen for popstate events (browser back/forward)
+    window.addEventListener('popstate', handleLocationChange);
+    
+    // Listen for custom events from navigation
+    window.addEventListener('pushstate', handleLocationChange);
+    
+    // Check on mount and when URL changes
+    const interval = setInterval(() => {
+      const newTab = getTabFromUrl();
+      if (newTab !== activeTab) {
+        setActiveTab(newTab);
+      }
+    }, 100);
+
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('pushstate', handleLocationChange);
+      clearInterval(interval);
+    };
+  }, [activeTab]);
 
   const getTitleAndDescription = () => {
     switch (activeTab) {
