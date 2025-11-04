@@ -17,23 +17,32 @@ import { Loader2, CheckCircle2, XCircle, ExternalLink, AlertCircle } from "lucid
 
 // Base schema for form validation
 const createSamlSettingsSchema = (isConfigured: boolean) => z.object({
+  metadataUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   ssoUrl: z.string().url("Must be a valid URL"),
+  issuer: z.string().min(1, "Issuer is required"),
   certificate: isConfigured 
     ? z.string().optional() 
     : z.string().min(1, "Certificate is required for initial configuration"),
   enabled: z.boolean().default(true),
+  autoProvision: z.boolean().default(true),
 });
 
 type SamlSettingsForm = {
+  metadataUrl?: string;
   ssoUrl: string;
+  issuer: string;
   certificate?: string;
   enabled: boolean;
+  autoProvision: boolean;
 };
 
 interface SamlSettings {
   configured: boolean;
   enabled?: boolean;
+  metadataUrl?: string;
   ssoUrl?: string;
+  issuer?: string;
+  autoProvision?: boolean;
   lastTestedAt?: string;
   lastTestResult?: {
     success: boolean;
@@ -55,14 +64,20 @@ export default function AdminSamlSettings() {
   const form = useForm<SamlSettingsForm>({
     resolver: zodResolver(createSamlSettingsSchema(settings?.configured || false)),
     defaultValues: {
+      metadataUrl: settings?.metadataUrl || "",
       ssoUrl: settings?.ssoUrl || "",
+      issuer: settings?.issuer || "",
       certificate: "",
       enabled: settings?.enabled !== false,
+      autoProvision: settings?.autoProvision !== false,
     },
     values: settings?.configured ? {
+      metadataUrl: settings.metadataUrl || "",
       ssoUrl: settings.ssoUrl || "",
+      issuer: settings.issuer || "",
       certificate: "",
       enabled: settings.enabled !== false,
+      autoProvision: settings.autoProvision !== false,
     } : undefined,
   });
 
@@ -193,19 +208,83 @@ export default function AdminSamlSettings() {
 
               <FormField
                 control={form.control}
+                name="autoProvision"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base" data-testid="label-auto-provision">Auto-Provision Users</FormLabel>
+                      <FormDescription data-testid="description-auto-provision">
+                        Automatically create user accounts when they login via SAML for the first time
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-auto-provision"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="metadataUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel data-testid="label-metadata-url">Metadata URL (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://your-okta-domain.okta.com/app/.../sso/saml/metadata"
+                        {...field}
+                        data-testid="input-metadata-url"
+                      />
+                    </FormControl>
+                    <FormDescription data-testid="description-metadata-url">
+                      Your Okta SAML Metadata URL (optional, for advanced configurations)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="ssoUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel data-testid="label-sso-url">SSO URL</FormLabel>
+                    <FormLabel data-testid="label-sso-url">Sign-On URL</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="https://sp.okta.com/app/.../sso/saml"
+                        placeholder="https://your-okta-domain.okta.com/app/.../sso/saml"
                         {...field}
                         data-testid="input-sso-url"
                       />
                     </FormControl>
                     <FormDescription data-testid="description-sso-url">
-                      Your Okta SAML Single Sign-On URL
+                      Your Okta SAML Single Sign-On URL (Identity Provider Single Sign-On URL)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="issuer"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel data-testid="label-issuer">Issuer</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="http://www.okta.com/exk..."
+                        {...field}
+                        data-testid="input-issuer"
+                      />
+                    </FormControl>
+                    <FormDescription data-testid="description-issuer">
+                      Your Okta Identity Provider Issuer URI
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
