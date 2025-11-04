@@ -12,13 +12,14 @@ export default function Administration() {
   const [activeTab, setActiveTab] = useState("users");
 
   return (
-    <div className="container max-w-7xl mx-auto py-8 px-4" data-testid="administration-page">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-slate-900" data-testid="page-title">Administration</h1>
-        <p className="text-slate-600 mt-2" data-testid="page-description">
-          Manage system settings, users, security, and integrations
-        </p>
-      </div>
+    <div className="min-h-screen bg-slate-50">
+      <div className="container max-w-7xl mx-auto py-8 px-4 lg:px-8" data-testid="administration-page">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-slate-900" data-testid="page-title">Administration</h1>
+          <p className="text-slate-600 mt-2" data-testid="page-description">
+            Manage system settings, users, security, and integrations
+          </p>
+        </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:inline-grid" data-testid="admin-tabs">
@@ -72,6 +73,7 @@ export default function Administration() {
           <WebhookSettings />
         </TabsContent>
       </Tabs>
+    </div>
     </div>
   );
 }

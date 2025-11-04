@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
-import { Navigation } from "@/components/Navigation";
+import { Sidebar } from "@/components/Sidebar";
 import { canViewGames, canAddContent, canManageUsers, canViewAuditLog } from "@/lib/auth";
 
 // Pages
@@ -64,59 +64,61 @@ function Router() {
   }
 
   return (
-    <div className="min-h-screen">
-      <Navigation />
-      <Switch>
-        {/* Public routes */}
-        <Route path="/login">
-          {isAuthenticated ? <Redirect to="/games" /> : <Login />}
-        </Route>
-        
-        {/* Protected routes */}
-        <Route path="/games">
-          <ProtectedRoute requiredRoles={["viewer", "contributor", "admin"]}>
-            <Games />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/add-game">
-          <ProtectedRoute requiredRoles={["contributor", "admin"]}>
-            <AddGame />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/add-player">
-          <ProtectedRoute requiredRoles={["contributor", "admin"]}>
-            <AddPlayer />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/administration">
-          <ProtectedRoute requiredRoles={["admin"]}>
-            <Administration />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/data-management">
-          <ProtectedRoute requiredRoles={["admin"]}>
-            <DataManagement />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/change-password">
-          <ProtectedRoute>
-            <ChangePasswordModal />
-          </ProtectedRoute>
-        </Route>
+    <div className="min-h-screen bg-slate-50">
+      {isAuthenticated && <Sidebar />}
+      <div className={isAuthenticated ? "lg:ml-64" : ""}>
+        <Switch>
+          {/* Public routes */}
+          <Route path="/login">
+            {isAuthenticated ? <Redirect to="/games" /> : <Login />}
+          </Route>
+          
+          {/* Protected routes */}
+          <Route path="/games">
+            <ProtectedRoute requiredRoles={["viewer", "contributor", "admin", "auditor"]}>
+              <Games />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/add-game">
+            <ProtectedRoute requiredRoles={["contributor", "admin"]}>
+              <AddGame />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/add-player">
+            <ProtectedRoute requiredRoles={["contributor", "admin"]}>
+              <AddPlayer />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/administration">
+            <ProtectedRoute requiredRoles={["admin"]}>
+              <Administration />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/data-management">
+            <ProtectedRoute requiredRoles={["admin"]}>
+              <DataManagement />
+            </ProtectedRoute>
+          </Route>
+          
+          <Route path="/change-password">
+            <ProtectedRoute>
+              <ChangePasswordModal />
+            </ProtectedRoute>
+          </Route>
 
-        {/* Default redirect */}
-        <Route path="/">
-          {isAuthenticated ? <Redirect to="/games" /> : <Redirect to="/login" />}
-        </Route>
-        
-        {/* 404 fallback */}
-        <Route component={NotFound} />
-      </Switch>
+          {/* Default redirect */}
+          <Route path="/">
+            {isAuthenticated ? <Redirect to="/games" /> : <Redirect to="/login" />}
+          </Route>
+          
+          {/* 404 fallback */}
+          <Route component={NotFound} />
+        </Switch>
+      </div>
     </div>
   );
 }
