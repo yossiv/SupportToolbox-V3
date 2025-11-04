@@ -187,7 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // SAML Admin Settings API endpoints
-  app.get("/api/admin/saml-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/admin/saml-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const settings = await storage.getSamlSettings();
       if (!settings) {
@@ -213,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/saml-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/admin/saml-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const data = updateSamlSettingsSchema.parse(req.body);
       
@@ -272,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/saml-settings/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/saml-settings/test", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const settings = await storage.getSamlSettings();
       if (!settings || !settings.enabled) {
@@ -316,7 +316,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Notification Settings API endpoints
-  app.get("/api/admin/notification-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/admin/notification-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const settings = await storage.getNotificationSettings();
       if (!settings) {
@@ -337,7 +337,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/notification-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/admin/notification-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const result = await storage.updateNotificationSettings(req.body);
       await logAudit("UPDATE", "Notification Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated notification settings`);
@@ -348,7 +348,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/notification-settings/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/notification-settings/test", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const settings = await storage.getNotificationSettings();
       if (!settings || !settings.emailEnabled || settings.emailRecipients.length === 0) {
@@ -363,7 +363,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Webhook API endpoints
-  app.get("/api/admin/webhooks", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/admin/webhooks", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const webhooks = await storage.getAllWebhooks();
       res.json(webhooks);
@@ -373,7 +373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/webhooks", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/webhooks", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const webhook = await storage.createWebhook(req.body);
       await logAudit("CREATE", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created webhook: ${webhook.name}`);
@@ -384,7 +384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/admin/webhooks/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/admin/webhooks/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const webhook = await storage.updateWebhook(parseInt(req.params.id), req.body);
       if (!webhook) {
@@ -398,7 +398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/admin/webhooks/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/admin/webhooks/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const success = await storage.deleteWebhook(parseInt(req.params.id));
       if (!success) {
@@ -412,7 +412,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/admin/webhooks/:id/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/webhooks/:id/test", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const webhook = await storage.getWebhook(parseInt(req.params.id));
       if (!webhook) {
@@ -617,7 +617,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const resetTokens = new Map<string, { email: string; expires: number }>();
 
   // Secure password reset - Admin only
-  app.post("/api/admin/reset-user-password", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/admin/reset-user-password", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const { userId, newPassword } = req.body;
       
@@ -755,13 +755,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User management routes (Admin only)
-  app.get("/api/users", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/users", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const users = await storage.getAllUsers();
     const safeUsers = users.map(({ password, ...user }) => user);
     res.json(safeUsers);
   });
 
-  app.post("/api/users", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/users", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const data = registerSchema.parse(req.body);
       
@@ -789,7 +789,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/users/:id/role", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/users/:id/role", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       const { role } = req.body;
@@ -809,7 +809,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/users/:id/password", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/users/:id/password", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       const { newPassword } = req.body;
@@ -831,7 +831,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/users/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/users/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       
@@ -860,7 +860,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(games);
   });
 
-  app.post("/api/games", requireAuth, requireRole(["contributor", "admin"]), async (req, res) => {
+  app.post("/api/games", requireAuth, requireRole(["super_admin", "contributor", "admin"]), async (req, res) => {
     try {
       const data = insertGameSchema.parse(req.body);
       const game = await storage.createGame(data);
@@ -887,7 +887,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(accounts);
   });
 
-  app.post("/api/accounts", requireAuth, requireRole(["contributor", "admin"]), async (req, res) => {
+  app.post("/api/accounts", requireAuth, requireRole(["super_admin", "contributor", "admin"]), async (req, res) => {
     try {
       const data = insertAccountSchema.parse(req.body);
       const account = await storage.createAccount(data);
@@ -902,7 +902,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Audit log routes (Admin/Auditor)
-  app.get("/api/audit-logs", requireAuth, requireRole(["admin", "auditor"]), async (req, res) => {
+  app.get("/api/audit-logs", requireAuth, requireRole(["super_admin", "admin", "auditor"]), async (req, res) => {
     const filters = {
       actionType: req.query.actionType as string,
       entityType: req.query.entityType as string,
@@ -957,12 +957,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Data Management Routes (Admin only)
-  app.get("/api/data/languages", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/languages", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const languages = await storage.getLanguages();
     res.json(languages);
   });
 
-  app.post("/api/data/languages", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/languages", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const language = await storage.createLanguage(req.body);
       await logAudit("CREATE", "Language", req.session.user?.email || "unknown", `Created language: ${language.name}`);
@@ -972,7 +972,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/languages/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/languages/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const language = await storage.updateLanguage(id, req.body);
@@ -986,7 +986,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/languages/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/languages/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteLanguage(id);
@@ -1001,12 +1001,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Similar routes for other data entities
-  app.get("/api/data/currencies", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/currencies", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const currencies = await storage.getCurrencies();
     res.json(currencies);
   });
 
-  app.post("/api/data/currencies", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/currencies", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const currency = await storage.createCurrency(req.body);
       await logAudit("CREATE", "Currency", req.session.user?.email || "unknown", `Created currency: ${currency.name}`);
@@ -1016,7 +1016,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/currencies/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/currencies/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const currency = await storage.updateCurrency(id, req.body);
@@ -1030,7 +1030,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/currencies/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/currencies/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteCurrency(id);
@@ -1044,12 +1044,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/data/game-providers", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/game-providers", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const providers = await storage.getGameProviders();
     res.json(providers);
   });
 
-  app.post("/api/data/game-providers", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/game-providers", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const provider = await storage.createGameProvider(req.body);
       await logAudit("CREATE", "GameProvider", req.session.user?.email || "unknown", `Created provider: ${provider.name}`);
@@ -1059,7 +1059,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/game-providers/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/game-providers/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const provider = await storage.updateGameProvider(id, req.body);
@@ -1073,7 +1073,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/game-providers/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/game-providers/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteGameProvider(id);
@@ -1088,12 +1088,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Add missing routes for other entities
-  app.get("/api/data/platforms", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/platforms", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const platforms = await storage.getPlatforms();
     res.json(platforms);
   });
 
-  app.post("/api/data/platforms", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/platforms", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const platform = await storage.createPlatform(req.body);
       await logAudit("CREATE", "Platform", req.session.user?.email || "unknown", `Created platform: ${platform.name}`);
@@ -1103,7 +1103,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/platforms/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/platforms/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const platform = await storage.updatePlatform(id, req.body);
@@ -1117,7 +1117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/platforms/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/platforms/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deletePlatform(id);
@@ -1143,14 +1143,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(endpoints);
   });
 
-  app.get("/api/data/endpoints", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/endpoints", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const providerId = req.query.providerId ? parseInt(req.query.providerId as string) : undefined;
     const dataCenter = req.query.dataCenter as string;
     const endpoints = await storage.getEndpoints(providerId, dataCenter);
     res.json(endpoints);
   });
 
-  app.post("/api/data/endpoints", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/endpoints", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const endpoint = await storage.createEndpoint(req.body);
       await logAudit("CREATE", "Endpoint", req.session.user?.email || "unknown", `Created endpoint: ${endpoint.url}`);
@@ -1160,7 +1160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/endpoints/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/endpoints/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const endpoint = await storage.updateEndpoint(id, req.body);
@@ -1174,7 +1174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/endpoints/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/endpoints/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteEndpoint(id);
@@ -1189,12 +1189,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Content Types routes
-  app.get("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/content-types", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const contentTypes = await storage.getContentTypes();
     res.json(contentTypes);
   });
 
-  app.post("/api/data/content-types", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/content-types", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const contentType = await storage.createContentType(req.body);
       await logAudit("CREATE", "ContentType", req.session.user?.email || "unknown", `Created content type: ${contentType.name}`);
@@ -1204,7 +1204,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/content-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/content-types/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const contentType = await storage.updateContentType(id, req.body);
@@ -1218,7 +1218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/content-types/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/content-types/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteContentType(id);
@@ -1233,12 +1233,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Games routes
-  app.get("/api/data/games", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/games", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const games = await storage.getAllGames();
     res.json(games);
   });
 
-  app.post("/api/data/games", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/games", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const game = await storage.createGame(req.body);
       await logAudit("CREATE", "Game", req.session.user?.email || "unknown", `Created game: ${game.gameName}`);
@@ -1248,7 +1248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/games/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/games/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const game = await storage.updateGame(id, req.body);
@@ -1262,7 +1262,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/games/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/games/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteGame(id);
@@ -1277,7 +1277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Accounts routes
-  app.get("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.get("/api/data/accounts", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     const { dc, provider, endpoint, dataCenter, endpointId, currency } = req.query;
     const filters: any = {};
     
@@ -1297,7 +1297,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/data/accounts", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.post("/api/data/accounts", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const account = await storage.createAccount(req.body);
       await logAudit("CREATE", "Account", req.session.user?.email || "unknown", `Created account: ${account.accountName}`);
@@ -1307,7 +1307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/data/accounts/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.put("/api/data/accounts/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const account = await storage.updateAccount(id, req.body);
@@ -1321,7 +1321,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/data/accounts/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+  app.delete("/api/data/accounts/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteAccount(id);
@@ -1336,7 +1336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk Import Route with proper CSV handling
-  app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["admin"]), multer().single('file'), async (req: any, res) => {
+  app.post("/api/bulk-import/:entityType", requireAuth, requireRole(["super_admin", "admin"]), multer().single('file'), async (req: any, res) => {
     try {
       const entityType = req.params.entityType;
       const file = req.file;
