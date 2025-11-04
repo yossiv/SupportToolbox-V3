@@ -239,6 +239,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await logAudit("UPDATE", "SAML Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated SAML settings`);
       }
       
+      // Reconfigure SAML authentication with new settings
+      const { configureSamlAuth } = await import("./samlAuth");
+      await configureSamlAuth();
+      console.log("SAML authentication reconfigured with new settings");
+      
       res.json({ 
         message: "SAML settings saved successfully",
         settings: {
