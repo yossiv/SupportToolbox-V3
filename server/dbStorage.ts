@@ -3,11 +3,15 @@ import { db } from "./db";
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
   currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
+  roles, roleGroupMappings, notificationSettings, webhooks,
   type User, type InsertUser, type Game, type InsertGame, 
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language, type SamlSettings,
-  type InsertSamlSettings, type UpdateSamlSettings
+  type InsertSamlSettings, type UpdateSamlSettings, type Role, type InsertRole,
+  type UpdateRole, type RoleGroupMapping, type InsertRoleGroupMapping,
+  type NotificationSettings, type InsertNotificationSettings, type UpdateNotificationSettings,
+  type Webhook, type InsertWebhook, type UpdateWebhook
 } from "@shared/schema";
 import { IStorage } from "./storage";
 import bcrypt from "bcrypt";
@@ -15,6 +19,14 @@ import bcrypt from "bcrypt";
 export class DatabaseStorage implements IStorage {
   async initialize(): Promise<void> {
     try {
+      if (!db) {
+        console.error("Database connection not available");
+        return;
+      }
+
+      // Initialize system roles
+      await this.initializeSystemRoles();
+      
       // Check if admin user exists
       const existingAdmin = await this.getUserByEmail("admin@local");
       
@@ -25,13 +37,108 @@ export class DatabaseStorage implements IStorage {
           name: "Admin User",
           email: "admin@local",
           password: hashedPassword,
-          role: "admin",
+          role: "super_admin",
           organization: "Local"
         });
-        console.log("✅ Default admin user created (admin@local / TLV@2025!)");
+        console.log("✅ Default admin user created (admin@local / TLV@2025!) with super_admin role");
       }
     } catch (error) {
       console.error("Failed to initialize database:", error);
+    }
+  }
+
+  private async initializeSystemRoles(): Promise<void> {
+    if (!db) return;
+
+    const systemRoles = [
+      {
+        key: "super_admin",
+        name: "Super Admin",
+        description: "Full access to all features and settings",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: true,
+          manageUsers: true,
+          viewAudit: true,
+          manageSAML: true,
+          manageRoles: true,
+          manageWebhooks: true,
+          manageNotifications: true
+        }),
+        isSystem: true
+      },
+      {
+        key: "admin",
+        name: "Admin",
+        description: "Administrative access to most features",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: true,
+          manageUsers: true,
+          viewAudit: true,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false
+        }),
+        isSystem: true
+      },
+      {
+        key: "contributor",
+        name: "Contributor",
+        description: "Can manage games and accounts",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: true,
+          manageUsers: false,
+          viewAudit: false,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false
+        }),
+        isSystem: true
+      },
+      {
+        key: "viewer",
+        name: "Viewer",
+        description: "Read-only access to games and accounts",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: false,
+          manageUsers: false,
+          viewAudit: false,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false
+        }),
+        isSystem: true
+      },
+      {
+        key: "auditor",
+        name: "Auditor",
+        description: "Can view all data and audit logs",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: false,
+          manageUsers: false,
+          viewAudit: true,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false
+        }),
+        isSystem: true
+      }
+    ];
+
+    for (const role of systemRoles) {
+      const existingRole = await db.select().from(roles).where(eq(roles.key, role.key));
+      if (existingRole.length === 0) {
+        await db.insert(roles).values(role);
+        console.log(`✅ Created system role: ${role.name}`);
+      }
     }
   }
 
@@ -402,5 +509,118 @@ export class DatabaseStorage implements IStorage {
         .set({ ...result, updatedAt: new Date() })
         .where(eq(samlSettings.id, existing.id));
     }
+  }
+
+  // Notification settings operations
+  async getNotificationSettings(): Promise<NotificationSettings | undefined> {
+    const result = await db.select().from(notificationSettings).limit(1);
+    return result[0];
+  }
+
+  async createNotificationSettings(data: InsertNotificationSettings): Promise<NotificationSettings> {
+    const result = await db.insert(notificationSettings).values(data).returning();
+    return result[0];
+  }
+
+  async updateNotificationSettings(data: UpdateNotificationSettings): Promise<NotificationSettings | undefined> {
+    const existing = await this.getNotificationSettings();
+    if (!existing) {
+      return undefined;
+    }
+    const result = await db.update(notificationSettings)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(notificationSettings.id, existing.id))
+      .returning();
+    return result[0];
+  }
+
+  // Webhook operations
+  async getAllWebhooks(): Promise<Webhook[]> {
+    return await db.select().from(webhooks);
+  }
+
+  async getWebhook(id: number): Promise<Webhook | undefined> {
+    const result = await db.select().from(webhooks).where(eq(webhooks.id, id));
+    return result[0];
+  }
+
+  async createWebhook(data: InsertWebhook): Promise<Webhook> {
+    const result = await db.insert(webhooks).values(data).returning();
+    return result[0];
+  }
+
+  async updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined> {
+    const result = await db.update(webhooks)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(webhooks.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteWebhook(id: number): Promise<boolean> {
+    const result = await db.delete(webhooks).where(eq(webhooks.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Role operations
+  async getAllRoles(): Promise<Role[]> {
+    return await db.select().from(roles);
+  }
+
+  async getRole(id: number): Promise<Role | undefined> {
+    const result = await db.select().from(roles).where(eq(roles.id, id));
+    return result[0];
+  }
+
+  async getRoleByKey(key: string): Promise<Role | undefined> {
+    const result = await db.select().from(roles).where(eq(roles.key, key));
+    return result[0];
+  }
+
+  async createRole(data: InsertRole): Promise<Role> {
+    const result = await db.insert(roles).values(data).returning();
+    return result[0];
+  }
+
+  async updateRole(id: number, data: UpdateRole): Promise<Role | undefined> {
+    const result = await db.update(roles)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(roles.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteRole(id: number): Promise<boolean> {
+    // Don't allow deleting system roles
+    const role = await this.getRole(id);
+    if (role?.isSystem) {
+      throw new Error("Cannot delete system roles");
+    }
+    const result = await db.delete(roles).where(eq(roles.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Role group mapping operations
+  async getAllRoleGroupMappings(): Promise<RoleGroupMapping[]> {
+    return await db.select().from(roleGroupMappings);
+  }
+
+  async getRoleGroupMappingsByRole(roleKey: string): Promise<RoleGroupMapping[]> {
+    return await db.select().from(roleGroupMappings).where(eq(roleGroupMappings.roleKey, roleKey));
+  }
+
+  async createRoleGroupMapping(data: InsertRoleGroupMapping): Promise<RoleGroupMapping> {
+    const result = await db.insert(roleGroupMappings).values(data).returning();
+    return result[0];
+  }
+
+  async deleteRoleGroupMapping(id: number): Promise<boolean> {
+    const result = await db.delete(roleGroupMappings).where(eq(roleGroupMappings.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getRoleByOktaGroup(oktaGroup: string): Promise<string | undefined> {
+    const mapping = await db.select().from(roleGroupMappings).where(eq(roleGroupMappings.oktaGroup, oktaGroup)).limit(1);
+    return mapping[0]?.roleKey;
   }
 }
