@@ -76,37 +76,37 @@ function Router() {
           
           {/* Protected routes */}
           <Route path="/games">
-            <ProtectedRoute requiredRoles={["viewer", "contributor", "admin", "auditor"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "viewer", "contributor", "admin", "auditor"]}>
               <Games />
             </ProtectedRoute>
           </Route>
           
           <Route path="/add-game">
-            <ProtectedRoute requiredRoles={["contributor", "admin"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "contributor", "admin"]}>
               <AddGame />
             </ProtectedRoute>
           </Route>
           
           <Route path="/add-player">
-            <ProtectedRoute requiredRoles={["contributor", "admin"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "contributor", "admin"]}>
               <AddPlayer />
             </ProtectedRoute>
           </Route>
           
           <Route path="/administration">
-            <ProtectedRoute requiredRoles={["admin"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "admin"]}>
               <Administration />
             </ProtectedRoute>
           </Route>
           
           <Route path="/audit-logs">
-            <ProtectedRoute requiredRoles={["admin", "auditor"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "admin", "auditor"]}>
               <AuditLogs />
             </ProtectedRoute>
           </Route>
           
           <Route path="/data-management">
-            <ProtectedRoute requiredRoles={["admin"]}>
+            <ProtectedRoute requiredRoles={["super_admin", "admin"]}>
               <DataManagement />
             </ProtectedRoute>
           </Route>
