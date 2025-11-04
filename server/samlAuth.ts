@@ -111,7 +111,11 @@ export async function configureSamlAuth(): Promise<void> {
     return;
   }
 
-  console.log('Configuring SAML authentication with SSO URL:', samlConfig.entryPoint);
+  console.log('Configuring SAML authentication:');
+  console.log('  - Entry Point (Okta SSO URL):', samlConfig.entryPoint);
+  console.log('  - Issuer (SP Entity ID):', samlConfig.issuer);
+  console.log('  - Callback URL (ACS):', samlConfig.callbackUrl);
+  console.log('  - Name ID Format:', samlConfig.identifierFormat);
 
   // Unregister existing SAML strategy if it exists (for reconfiguration)
   try {
