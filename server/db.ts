@@ -1,34 +1,24 @@
-import { drizzle } from "drizzle-orm/neon-http";
-import { neon } from "@neondatabase/serverless";
+import { Pool, neonConfig } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-serverless';
+import ws from "ws";
 import * as schema from "@shared/schema";
 
+neonConfig.webSocketConstructor = ws;
+
 let db: ReturnType<typeof drizzle> | null = null;
+let pool: Pool | null = null;
 
-// Try DATABASE_URL first, then construct from individual PG* variables
-let databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl && process.env.PGHOST && process.env.PGDATABASE) {
-  // Construct DATABASE_URL from individual variables
-  const user = process.env.PGUSER || 'postgres';
-  const password = process.env.PGPASSWORD || '';
-  const host = process.env.PGHOST;
-  const port = process.env.PGPORT || '5432';
-  const database = process.env.PGDATABASE;
-  
-  databaseUrl = `postgresql://${user}:${password}@${host}:${port}/${database}?sslmode=require`;
-  console.log('Constructed DATABASE_URL from PG* variables');
-}
-
-if (databaseUrl) {
+if (process.env.DATABASE_URL) {
   try {
-    const sql = neon(databaseUrl);
-    db = drizzle(sql, { schema });
-    console.log('✅ Database connected successfully');
+    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    db = drizzle({ client: pool, schema });
+    console.log('✅ Database connected successfully via DATABASE_URL');
   } catch (error) {
     console.error('❌ Database connection failed:', error);
+    db = null;
   }
 } else {
-  console.warn('⚠️  DATABASE_URL not set - using in-memory storage');
+  console.warn('⚠️  DATABASE_URL not set - database storage unavailable');
 }
 
-export { db };
+export { db, pool };
