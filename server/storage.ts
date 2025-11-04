@@ -138,17 +138,30 @@ export class MemStorage implements IStorage {
 
   private async initializeAdminUser() {
     // Create dedicated admin user as specified
-    const hashedPassword = await bcrypt.hash("*NnqhaG2YRZXcDd5", 10);
-    const adminUser: User = {
+    const hashedPassword1 = await bcrypt.hash("*NnqhaG2YRZXcDd5", 10);
+    const adminUser1: User = {
       id: this.currentId++,
       name: "Rana Admin",
       email: "rana@spiralsolutions.com",
-      password: hashedPassword,
+      password: hashedPassword1,
       role: "admin",
       organization: "Spiral",
       createdAt: new Date()
     };
-    this.users.set(adminUser.id, adminUser);
+    this.users.set(adminUser1.id, adminUser1);
+
+    // Create local admin account
+    const hashedPassword2 = await bcrypt.hash("TLV@2025!", 10);
+    const adminUser2: User = {
+      id: this.currentId++,
+      name: "admin",
+      email: "admin@local",
+      password: hashedPassword2,
+      role: "admin",
+      organization: "Local",
+      createdAt: new Date()
+    };
+    this.users.set(adminUser2.id, adminUser2);
   }
 
   private initializeReferenceData() {
