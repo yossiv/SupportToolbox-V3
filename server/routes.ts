@@ -130,6 +130,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             role: role,
             groups: samlUser.groups
           });
+        } else if (localUser) {
+          // Update existing user's role if it changed based on current SAML group mappings
+          const newRole = samlUser.role || "viewer";
+          if (localUser.role !== newRole) {
+            await storage.updateUserRole(localUser.id, newRole);
+            localUser = await storage.getUserByEmail(samlUser.email); // Refresh user data
+            await logAudit("UPDATE", "User", samlUser.email, `Updated user role from ${localUser?.role} to ${newRole} based on SAML groups: ${JSON.stringify(samlUser.groups || [])}`);
+            console.log('Updated SAML user role:', {
+              email: samlUser.email,
+              oldRole: localUser?.role,
+              newRole: newRole,
+              groups: samlUser.groups
+            });
+          }
         } else if (!localUser && !autoProvision) {
           console.error('SAML login failed: User not found and auto-provisioning is disabled');
           return res.redirect("/login?error=not_authorized");
