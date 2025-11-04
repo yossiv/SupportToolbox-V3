@@ -710,7 +710,12 @@ export class MemStorage implements IStorage {
   async createSamlSettings(data: InsertSamlSettings): Promise<SamlSettings> {
     const settings: SamlSettings = {
       id: 1,
-      ...data,
+      metadataUrl: data.metadataUrl || null,
+      ssoUrl: data.ssoUrl,
+      issuer: data.issuer,
+      certificate: data.certificate,
+      enabled: data.enabled ?? true,
+      autoProvision: data.autoProvision ?? true,
       lastTestedAt: null,
       lastTestResult: null,
       createdAt: new Date(),

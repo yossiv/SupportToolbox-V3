@@ -82,11 +82,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/auth/saml/callback", 
     passport.authenticate("saml", { failureRedirect: "/login" }),
-    (req: any, res) => {
-      // Store SAML user in session
-      req.session.samlUser = req.user;
-      console.log('SAML callback successful, redirecting user:', req.user?.email);
-      res.redirect("/");
+    async (req: any, res) => {
+      try {
+        const samlUser = req.user;
+        if (!samlUser || !samlUser.email) {
+          console.error('SAML callback: No user data received');
+          return res.redirect("/login");
+        }
+
+        // Check if auto-provisioning is enabled
+        const samlSettings = await storage.getSamlSettings();
+        const autoProvision = samlSettings?.autoProvision ?? true;
+
+        // Check if user exists in local database
+        let localUser = await storage.getUserByEmail(samlUser.email);
+
+        if (!localUser && autoProvision) {
+          // Auto-provision: create new user
+          const hashedPassword = await bcrypt.hash(Math.random().toString(36), 10); // Random password for SAML users
+          localUser = await storage.createUser({
+            name: samlUser.displayName || samlUser.email.split('@')[0],
+            email: samlUser.email,
+            password: hashedPassword,
+            role: "viewer", // Default role for auto-provisioned users
+            organization: samlUser.organization || "SAML"
+          });
+          
+          await logAudit("CREATE", "User", samlUser.email, `Auto-provisioned user via SAML login`);
+          console.log('Auto-provisioned new user via SAML:', samlUser.email);
+        } else if (!localUser && !autoProvision) {
+          console.error('SAML login failed: User not found and auto-provisioning is disabled');
+          return res.redirect("/login?error=not_authorized");
+        }
+
+        // Store both SAML user and local user in session
+        req.session.samlUser = samlUser;
+        if (localUser) {
+          req.session.userId = localUser.id;
+          req.session.user = localUser;
+        }
+
+        await logAudit("LOGIN", "User", samlUser.email, `User logged in via SAML`);
+        console.log('SAML callback successful, redirecting user:', samlUser.email);
+        res.redirect("/");
+      } catch (error) {
+        console.error('SAML callback error:', error);
+        res.redirect("/login?error=saml_failed");
+      }
     }
   );
 
@@ -136,7 +178,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         configured: true,
         enabled: settings.enabled,
+        metadataUrl: settings.metadataUrl,
         ssoUrl: settings.ssoUrl,
+        issuer: settings.issuer,
+        autoProvision: settings.autoProvision,
         lastTestedAt: settings.lastTestedAt,
         lastTestResult: settings.lastTestResult ? JSON.parse(settings.lastTestResult) : null,
         createdAt: settings.createdAt,
@@ -156,16 +201,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let result;
       
       if (!existing) {
-        // Create new settings - require certificate
-        if (!data.certificate || !data.ssoUrl) {
+        // Create new settings - require certificate, ssoUrl, and issuer
+        if (!data.certificate || !data.ssoUrl || !data.issuer) {
           return res.status(400).json({ 
-            message: "SSO URL and certificate are required when creating initial SAML configuration" 
+            message: "SSO URL, Issuer, and Certificate are required when creating initial SAML configuration" 
           });
         }
         const createData = insertSamlSettingsSchema.parse({
+          metadataUrl: data.metadataUrl || null,
           ssoUrl: data.ssoUrl,
+          issuer: data.issuer,
           certificate: data.certificate,
-          enabled: data.enabled !== undefined ? data.enabled : true
+          enabled: data.enabled !== undefined ? data.enabled : true,
+          autoProvision: data.autoProvision !== undefined ? data.autoProvision : true
         });
         result = await storage.createSamlSettings(createData);
         
@@ -173,8 +221,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         // Update existing settings - certificate is optional, preserve if not provided
         const updateData = {
+          metadataUrl: data.metadataUrl,
           ssoUrl: data.ssoUrl,
+          issuer: data.issuer,
           enabled: data.enabled,
+          autoProvision: data.autoProvision,
           ...(data.certificate ? { certificate: data.certificate } : {})
         };
         result = await storage.updateSamlSettings(updateData);

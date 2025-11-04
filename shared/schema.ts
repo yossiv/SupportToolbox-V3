@@ -96,9 +96,12 @@ export const languages = pgTable("languages", {
 
 export const samlSettings = pgTable("saml_settings", {
   id: serial("id").primaryKey(),
+  metadataUrl: text("metadata_url"),
   ssoUrl: text("sso_url").notNull(),
+  issuer: text("issuer").notNull(),
   certificate: text("certificate").notNull(),
   enabled: boolean("enabled").notNull().default(true),
+  autoProvision: boolean("auto_provision").notNull().default(true),
   lastTestedAt: timestamp("last_tested_at"),
   lastTestResult: text("last_test_result"), // JSON string with test results
   createdAt: timestamp("created_at").notNull().defaultNow(),
