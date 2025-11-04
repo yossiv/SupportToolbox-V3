@@ -13,6 +13,28 @@ import { IStorage } from "./storage";
 import bcrypt from "bcrypt";
 
 export class DatabaseStorage implements IStorage {
+  async initialize(): Promise<void> {
+    try {
+      // Check if admin user exists
+      const existingAdmin = await this.getUserByEmail("admin@local");
+      
+      if (!existingAdmin) {
+        // Create default admin user
+        const hashedPassword = await bcrypt.hash("TLV@2025!", 10);
+        await db.insert(users).values({
+          name: "Admin User",
+          email: "admin@local",
+          password: hashedPassword,
+          role: "admin",
+          organization: "Local"
+        });
+        console.log("✅ Default admin user created (admin@local / TLV@2025!)");
+      }
+    } catch (error) {
+      console.error("Failed to initialize database:", error);
+    }
+  }
+
   // User operations
   async getUser(id: number): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.id, id));
