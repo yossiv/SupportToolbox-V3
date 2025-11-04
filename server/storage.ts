@@ -115,6 +115,7 @@ export class MemStorage implements IStorage {
   private platforms: Map<number, Platform>;
   private launchTypes: Map<number, LaunchType>;
   private languages: Map<number, Language>;
+  private samlSettings: SamlSettings | undefined;
   private currentId: number;
 
   constructor() {
@@ -129,6 +130,7 @@ export class MemStorage implements IStorage {
     this.platforms = new Map();
     this.launchTypes = new Map();
     this.languages = new Map();
+    this.samlSettings = undefined;
     this.currentId = 1;
     this.initializeReferenceData();
     this.initializeAdminUser();
@@ -687,7 +689,44 @@ export class MemStorage implements IStorage {
   async deleteAccount(id: number): Promise<boolean> {
     return this.accounts.delete(id);
   }
+
+  async getSamlSettings(): Promise<SamlSettings | undefined> {
+    return this.samlSettings;
+  }
+
+  async createSamlSettings(data: InsertSamlSettings): Promise<SamlSettings> {
+    const settings: SamlSettings = {
+      id: 1,
+      ...data,
+      lastTestedAt: null,
+      lastTestResult: null,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.samlSettings = settings;
+    return settings;
+  }
+
+  async updateSamlSettings(data: UpdateSamlSettings): Promise<SamlSettings | undefined> {
+    if (!this.samlSettings) return undefined;
+    this.samlSettings = {
+      ...this.samlSettings,
+      ...data,
+      updatedAt: new Date()
+    };
+    return this.samlSettings;
+  }
+
+  async updateSamlTestResult(result: { lastTestedAt: Date; lastTestResult: string }): Promise<void> {
+    if (this.samlSettings) {
+      this.samlSettings = {
+        ...this.samlSettings,
+        ...result,
+        updatedAt: new Date()
+      };
+    }
+  }
 }
 
-// Switch to using the real PostgreSQL database instead of in-memory storage
-export const storage = new DatabaseStorage();
+// Using in-memory storage
+export const storage = new MemStorage();
