@@ -50,32 +50,14 @@ export default function Administration() {
           </p>
         </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-
-        <TabsContent value="users" className="space-y-4">
-          <ManageUsers />
-        </TabsContent>
-
-        <TabsContent value="roles" className="space-y-4">
-          <RoleManagement />
-        </TabsContent>
-
-        <TabsContent value="saml" className="space-y-4">
-          <AdminSamlSettings />
-        </TabsContent>
-
-        <TabsContent value="audit" className="space-y-4">
-          <AuditLog />
-        </TabsContent>
-
-        <TabsContent value="notifications" className="space-y-4">
-          <Notifications />
-        </TabsContent>
-
-        <TabsContent value="webhooks" className="space-y-4">
-          <WebhookSettings />
-        </TabsContent>
-      </Tabs>
+      <div>
+        {activeTab === 'users' && <ManageUsers />}
+        {activeTab === 'roles' && <RoleManagement />}
+        {activeTab === 'saml' && <AdminSamlSettings />}
+        {activeTab === 'audit' && <AuditLog />}
+        {activeTab === 'notifications' && <Notifications />}
+        {activeTab === 'webhooks' && <WebhookSettings />}
+      </div>
     </div>
     </div>
   );
