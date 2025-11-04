@@ -19,43 +19,38 @@ export default function Administration() {
     setActiveTab(tabFromUrl);
   }, [tabFromUrl]);
 
+  const getTitleAndDescription = () => {
+    switch (activeTab) {
+      case 'users':
+        return { title: 'User Management', description: 'Create, edit, and manage user accounts' };
+      case 'roles':
+        return { title: 'Role Management', description: 'Configure roles, permissions, and Okta group mappings' };
+      case 'saml':
+        return { title: 'SAML Settings', description: 'Configure SAML SSO authentication with Okta' };
+      case 'audit':
+        return { title: 'Audit Logs', description: 'View system activity and user actions' };
+      case 'notifications':
+        return { title: 'Notification Settings', description: 'Configure email notifications and alerts' };
+      case 'webhooks':
+        return { title: 'Webhook Management', description: 'Configure and manage webhook integrations' };
+      default:
+        return { title: 'Administration', description: 'Manage system settings, users, security, and integrations' };
+    }
+  };
+
+  const { title, description } = getTitleAndDescription();
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="container max-w-7xl mx-auto py-8 px-4 lg:px-8" data-testid="administration-page">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-slate-900" data-testid="page-title">Administration</h1>
+          <h1 className="text-4xl font-bold text-slate-900" data-testid="page-title">{title}</h1>
           <p className="text-slate-600 mt-2" data-testid="page-description">
-            Manage system settings, users, security, and integrations
+            {description}
           </p>
         </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:inline-grid" data-testid="admin-tabs">
-          <TabsTrigger value="users" className="flex items-center gap-2" data-testid="tab-users">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Users</span>
-          </TabsTrigger>
-          <TabsTrigger value="roles" className="flex items-center gap-2" data-testid="tab-roles">
-            <Shield className="h-4 w-4" />
-            <span className="hidden sm:inline">Roles</span>
-          </TabsTrigger>
-          <TabsTrigger value="saml" className="flex items-center gap-2" data-testid="tab-saml">
-            <Settings className="h-4 w-4" />
-            <span className="hidden sm:inline">SAML</span>
-          </TabsTrigger>
-          <TabsTrigger value="audit" className="flex items-center gap-2" data-testid="tab-audit">
-            <FileText className="h-4 w-4" />
-            <span className="hidden sm:inline">Audit</span>
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="flex items-center gap-2" data-testid="tab-notifications">
-            <Bell className="h-4 w-4" />
-            <span className="hidden sm:inline">Notifications</span>
-          </TabsTrigger>
-          <TabsTrigger value="webhooks" className="flex items-center gap-2" data-testid="tab-webhooks">
-            <Webhook className="h-4 w-4" />
-            <span className="hidden sm:inline">Webhooks</span>
-          </TabsTrigger>
-        </TabsList>
 
         <TabsContent value="users" className="space-y-4">
           <ManageUsers />
