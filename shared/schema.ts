@@ -108,6 +108,30 @@ export const samlSettings = pgTable("saml_settings", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const notificationSettings = pgTable("notification_settings", {
+  id: serial("id").primaryKey(),
+  emailEnabled: boolean("email_enabled").notNull().default(false),
+  emailRecipients: text("email_recipients").array().notNull().default([]),
+  notifyOnUserCreation: boolean("notify_on_user_creation").notNull().default(false),
+  notifyOnUserDeletion: boolean("notify_on_user_deletion").notNull().default(false),
+  notifyOnRoleChange: boolean("notify_on_role_change").notNull().default(false),
+  notifyOnSamlLogin: boolean("notify_on_saml_login").notNull().default(false),
+  notifyOnFailedLogin: boolean("notify_on_failed_login").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const webhooks = pgTable("webhooks", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  events: text("events").array().notNull().default([]),
+  enabled: boolean("enabled").notNull().default(true),
+  secret: text("secret"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -136,6 +160,22 @@ export const insertSamlSettingsSchema = createInsertSchema(samlSettings).omit({
 });
 
 export const updateSamlSettingsSchema = insertSamlSettingsSchema.partial();
+
+export const insertNotificationSettingsSchema = createInsertSchema(notificationSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updateNotificationSettingsSchema = insertNotificationSettingsSchema.partial();
+
+export const insertWebhookSchema = createInsertSchema(webhooks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updateWebhookSchema = insertWebhookSchema.partial();
 
 // Validation schemas
 export const loginSchema = z.object({
@@ -178,3 +218,9 @@ export type Language = typeof languages.$inferSelect;
 export type SamlSettings = typeof samlSettings.$inferSelect;
 export type InsertSamlSettings = z.infer<typeof insertSamlSettingsSchema>;
 export type UpdateSamlSettings = z.infer<typeof updateSamlSettingsSchema>;
+export type NotificationSettings = typeof notificationSettings.$inferSelect;
+export type InsertNotificationSettings = z.infer<typeof insertNotificationSettingsSchema>;
+export type UpdateNotificationSettings = z.infer<typeof updateNotificationSettingsSchema>;
+export type Webhook = typeof webhooks.$inferSelect;
+export type InsertWebhook = z.infer<typeof insertWebhookSchema>;
+export type UpdateWebhook = z.infer<typeof updateWebhookSchema>;

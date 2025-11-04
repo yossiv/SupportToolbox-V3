@@ -1,11 +1,14 @@
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
   currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
+  notificationSettings, webhooks,
   type User, type InsertUser, type Game, type InsertGame, 
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language, type SamlSettings,
-  type InsertSamlSettings, type UpdateSamlSettings
+  type InsertSamlSettings, type UpdateSamlSettings,
+  type NotificationSettings, type InsertNotificationSettings, type UpdateNotificationSettings,
+  type Webhook, type InsertWebhook, type UpdateWebhook
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { DatabaseStorage } from "./dbStorage";
@@ -101,6 +104,18 @@ export interface IStorage {
   createSamlSettings(data: InsertSamlSettings): Promise<SamlSettings>;
   updateSamlSettings(data: UpdateSamlSettings): Promise<SamlSettings | undefined>;
   updateSamlTestResult(result: { lastTestedAt: Date; lastTestResult: string }): Promise<void>;
+
+  // Notification settings operations
+  getNotificationSettings(): Promise<NotificationSettings | undefined>;
+  createNotificationSettings(data: InsertNotificationSettings): Promise<NotificationSettings>;
+  updateNotificationSettings(data: UpdateNotificationSettings): Promise<NotificationSettings | undefined>;
+
+  // Webhook operations
+  getAllWebhooks(): Promise<Webhook[]>;
+  getWebhook(id: number): Promise<Webhook | undefined>;
+  createWebhook(data: InsertWebhook): Promise<Webhook>;
+  updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined>;
+  deleteWebhook(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -116,6 +131,8 @@ export class MemStorage implements IStorage {
   private launchTypes: Map<number, LaunchType>;
   private languages: Map<number, Language>;
   private samlSettings: SamlSettings | undefined;
+  private notificationSettingsData: NotificationSettings | undefined;
+  private webhooks: Map<number, Webhook>;
   private currentId: number;
 
   constructor() {
@@ -131,6 +148,8 @@ export class MemStorage implements IStorage {
     this.launchTypes = new Map();
     this.languages = new Map();
     this.samlSettings = undefined;
+    this.notificationSettingsData = undefined;
+    this.webhooks = new Map();
     this.currentId = 1;
     this.initializeReferenceData();
     this.initializeAdminUser();
@@ -743,6 +762,84 @@ export class MemStorage implements IStorage {
         updatedAt: new Date()
       };
     }
+  }
+
+  // Notification settings operations
+  async getNotificationSettings(): Promise<NotificationSettings | undefined> {
+    return this.notificationSettingsData;
+  }
+
+  async createNotificationSettings(data: InsertNotificationSettings): Promise<NotificationSettings> {
+    const settings: NotificationSettings = {
+      id: 1,
+      emailEnabled: data.emailEnabled ?? false,
+      emailRecipients: data.emailRecipients ?? [],
+      notifyOnUserCreation: data.notifyOnUserCreation ?? false,
+      notifyOnUserDeletion: data.notifyOnUserDeletion ?? false,
+      notifyOnRoleChange: data.notifyOnRoleChange ?? false,
+      notifyOnSamlLogin: data.notifyOnSamlLogin ?? false,
+      notifyOnFailedLogin: data.notifyOnFailedLogin ?? false,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.notificationSettingsData = settings;
+    return settings;
+  }
+
+  async updateNotificationSettings(data: UpdateNotificationSettings): Promise<NotificationSettings | undefined> {
+    if (!this.notificationSettingsData) {
+      // Create default settings if they don't exist
+      return this.createNotificationSettings(data as InsertNotificationSettings);
+    }
+    this.notificationSettingsData = {
+      ...this.notificationSettingsData,
+      ...data,
+      updatedAt: new Date()
+    };
+    return this.notificationSettingsData;
+  }
+
+  // Webhook operations
+  async getAllWebhooks(): Promise<Webhook[]> {
+    return Array.from(this.webhooks.values());
+  }
+
+  async getWebhook(id: number): Promise<Webhook | undefined> {
+    return this.webhooks.get(id);
+  }
+
+  async createWebhook(data: InsertWebhook): Promise<Webhook> {
+    const id = this.currentId++;
+    const webhook: Webhook = {
+      id,
+      name: data.name,
+      url: data.url,
+      events: data.events ?? [],
+      enabled: data.enabled ?? true,
+      secret: data.secret || undefined,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.webhooks.set(id, webhook);
+    return webhook;
+  }
+
+  async updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined> {
+    const existing = this.webhooks.get(id);
+    if (!existing) return undefined;
+    
+    const updated: Webhook = {
+      ...existing,
+      ...data,
+      id,
+      updatedAt: new Date()
+    };
+    this.webhooks.set(id, updated);
+    return updated;
+  }
+
+  async deleteWebhook(id: number): Promise<boolean> {
+    return this.webhooks.delete(id);
   }
 }
 

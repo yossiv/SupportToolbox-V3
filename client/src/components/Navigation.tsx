@@ -77,11 +77,11 @@ export function Navigation() {
                 
                 {canManageUsers(user) && (
                   <>
-                    <Link href="/manage-users">
+                    <Link href="/administration">
                       <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
-                        location === "/manage-users" ? "text-primary" : ""
+                        location === "/administration" ? "text-primary" : ""
                       }`}>
-                        Manage Users
+                        Administration
                       </a>
                     </Link>
                     <Link href="/data-management">
@@ -91,24 +91,7 @@ export function Navigation() {
                         Data Management
                       </a>
                     </Link>
-                    <Link href="/admin/saml-settings">
-                      <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
-                        location === "/admin/saml-settings" ? "text-primary" : ""
-                      }`}>
-                        SAML Settings
-                      </a>
-                    </Link>
                   </>
-                )}
-                
-                {canViewAuditLog(user) && (
-                  <Link href="/audit-log">
-                    <a className={`text-slate-700 hover:text-primary px-2 py-1 text-sm font-medium transition-colors whitespace-nowrap ${
-                      location === "/audit-log" ? "text-primary" : ""
-                    }`}>
-                      Audit Log
-                    </a>
-                  </Link>
                 )}
               </div>
             )}
