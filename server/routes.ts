@@ -407,6 +407,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Role Management API endpoints
+  app.get("/api/admin/roles", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const roles = await storage.getAllRoles();
+      res.json(roles);
+    } catch (error: any) {
+      console.error('Error fetching roles:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/roles", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const role = await storage.createRole(req.body);
+      await logAudit("CREATE", "Role", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created role: ${role.name}`);
+      res.json(role);
+    } catch (error: any) {
+      console.error('Error creating role:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/roles/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const role = await storage.updateRole(parseInt(req.params.id), req.body);
+      if (!role) {
+        return res.status(404).json({ message: "Role not found" });
+      }
+      await logAudit("UPDATE", "Role", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated role: ${role.name}`);
+      res.json(role);
+    } catch (error: any) {
+      console.error('Error updating role:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/admin/roles/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const success = await storage.deleteRole(parseInt(req.params.id));
+      if (!success) {
+        return res.status(400).json({ message: "Cannot delete system role or role not found" });
+      }
+      await logAudit("DELETE", "Role", req.session.user?.email || req.session.samlUser?.email || "unknown", `Deleted role`);
+      res.json({ message: "Role deleted successfully" });
+    } catch (error: any) {
+      console.error('Error deleting role:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Role Group Mapping API endpoints
+  app.get("/api/admin/role-group-mappings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const mappings = await storage.getAllRoleGroupMappings();
+      res.json(mappings);
+    } catch (error: any) {
+      console.error('Error fetching role group mappings:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/role-group-mappings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const mapping = await storage.createRoleGroupMapping(req.body);
+      await logAudit("CREATE", "Role Group Mapping", req.session.user?.email || req.session.samlUser?.email || "unknown", `Mapped Okta group ${mapping.oktaGroup} to role ${mapping.roleKey}`);
+      res.json(mapping);
+    } catch (error: any) {
+      console.error('Error creating role group mapping:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/admin/role-group-mappings/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const success = await storage.deleteRoleGroupMapping(parseInt(req.params.id));
+      if (!success) {
+        return res.status(404).json({ message: "Mapping not found" });
+      }
+      await logAudit("DELETE", "Role Group Mapping", req.session.user?.email || req.session.samlUser?.email || "unknown", `Deleted role group mapping`);
+      res.json({ message: "Mapping deleted successfully" });
+    } catch (error: any) {
+      console.error('Error deleting role group mapping:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Legacy authentication routes (kept for backward compatibility)
   app.post("/api/register", async (req, res) => {
     try {

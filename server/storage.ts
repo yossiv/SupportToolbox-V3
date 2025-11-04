@@ -1,14 +1,16 @@
 import { 
   users, games, accounts, auditLogs, gameProviders, endpoints, 
   currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
-  notificationSettings, webhooks,
+  notificationSettings, webhooks, roles, roleGroupMappings,
   type User, type InsertUser, type Game, type InsertGame, 
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language, type SamlSettings,
   type InsertSamlSettings, type UpdateSamlSettings,
   type NotificationSettings, type InsertNotificationSettings, type UpdateNotificationSettings,
-  type Webhook, type InsertWebhook, type UpdateWebhook
+  type Webhook, type InsertWebhook, type UpdateWebhook,
+  type Role, type InsertRole, type UpdateRole,
+  type RoleGroupMapping, type InsertRoleGroupMapping
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { DatabaseStorage } from "./dbStorage";
@@ -116,6 +118,21 @@ export interface IStorage {
   createWebhook(data: InsertWebhook): Promise<Webhook>;
   updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined>;
   deleteWebhook(id: number): Promise<boolean>;
+
+  // Role operations
+  getAllRoles(): Promise<Role[]>;
+  getRole(id: number): Promise<Role | undefined>;
+  getRoleByKey(key: string): Promise<Role | undefined>;
+  createRole(data: InsertRole): Promise<Role>;
+  updateRole(id: number, data: UpdateRole): Promise<Role | undefined>;
+  deleteRole(id: number): Promise<boolean>;
+
+  // Role group mapping operations
+  getAllRoleGroupMappings(): Promise<RoleGroupMapping[]>;
+  getRoleGroupMappingsByRole(roleKey: string): Promise<RoleGroupMapping[]>;
+  createRoleGroupMapping(data: InsertRoleGroupMapping): Promise<RoleGroupMapping>;
+  deleteRoleGroupMapping(id: number): Promise<boolean>;
+  getRoleByOktaGroup(oktaGroup: string): Promise<string | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -133,6 +150,8 @@ export class MemStorage implements IStorage {
   private samlSettings: SamlSettings | undefined;
   private notificationSettingsData: NotificationSettings | undefined;
   private webhooks: Map<number, Webhook>;
+  private roles: Map<number, Role>;
+  private roleGroupMappings: Map<number, RoleGroupMapping>;
   private currentId: number;
 
   constructor() {
@@ -150,9 +169,108 @@ export class MemStorage implements IStorage {
     this.samlSettings = undefined;
     this.notificationSettingsData = undefined;
     this.webhooks = new Map();
+    this.roles = new Map();
+    this.roleGroupMappings = new Map();
     this.currentId = 1;
     this.initializeReferenceData();
+    this.initializeSystemRoles();
     this.initializeAdminUser();
+  }
+
+  private initializeSystemRoles() {
+    // Initialize system roles with permissions
+    const systemRoles: Role[] = [
+      {
+        id: this.currentId++,
+        key: "admin",
+        name: "Admin",
+        description: "Full system access with all permissions",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: true,
+          manageUsers: true,
+          viewAudit: true,
+          manageSAML: true,
+          manageRoles: true,
+          manageWebhooks: true,
+          manageNotifications: true,
+        }),
+        isSystem: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: this.currentId++,
+        key: "contributor",
+        name: "Contributor",
+        description: "Can add and manage content",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: true,
+          manageUsers: false,
+          viewAudit: false,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false,
+        }),
+        isSystem: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: this.currentId++,
+        key: "auditor",
+        name: "Auditor",
+        description: "Read-only access with audit log viewing",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: false,
+          manageUsers: false,
+          viewAudit: true,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false,
+        }),
+        isSystem: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      {
+        id: this.currentId++,
+        key: "viewer",
+        name: "Viewer",
+        description: "Basic read-only access",
+        permissions: JSON.stringify({
+          viewGames: true,
+          addContent: false,
+          manageUsers: false,
+          viewAudit: false,
+          manageSAML: false,
+          manageRoles: false,
+          manageWebhooks: false,
+          manageNotifications: false,
+        }),
+        isSystem: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    ];
+
+    systemRoles.forEach(role => this.roles.set(role.id, role));
+
+    // Initialize default Okta group mappings
+    const defaultMappings: RoleGroupMapping[] = [
+      { id: this.currentId++, roleKey: "admin", oktaGroup: "Support-Admin", createdAt: new Date() },
+      { id: this.currentId++, roleKey: "admin", oktaGroup: "Admin", createdAt: new Date() },
+      { id: this.currentId++, roleKey: "contributor", oktaGroup: "Support-Contributor", createdAt: new Date() },
+      { id: this.currentId++, roleKey: "contributor", oktaGroup: "Contributor", createdAt: new Date() },
+      { id: this.currentId++, roleKey: "auditor", oktaGroup: "Support-Auditor", createdAt: new Date() },
+      { id: this.currentId++, roleKey: "auditor", oktaGroup: "Auditor", createdAt: new Date() },
+    ];
+
+    defaultMappings.forEach(mapping => this.roleGroupMappings.set(mapping.id, mapping));
   }
 
   private async initializeAdminUser() {
@@ -840,6 +958,89 @@ export class MemStorage implements IStorage {
 
   async deleteWebhook(id: number): Promise<boolean> {
     return this.webhooks.delete(id);
+  }
+
+  // Role operations
+  async getAllRoles(): Promise<Role[]> {
+    return Array.from(this.roles.values());
+  }
+
+  async getRole(id: number): Promise<Role | undefined> {
+    return this.roles.get(id);
+  }
+
+  async getRoleByKey(key: string): Promise<Role | undefined> {
+    return Array.from(this.roles.values()).find(role => role.key === key);
+  }
+
+  async createRole(data: InsertRole): Promise<Role> {
+    const id = this.currentId++;
+    const role: Role = {
+      id,
+      key: data.key,
+      name: data.name,
+      description: data.description,
+      permissions: data.permissions,
+      isSystem: data.isSystem ?? false,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.roles.set(id, role);
+    return role;
+  }
+
+  async updateRole(id: number, data: UpdateRole): Promise<Role | undefined> {
+    const existing = this.roles.get(id);
+    if (!existing) return undefined;
+    
+    const updated: Role = {
+      ...existing,
+      ...data,
+      id,
+      updatedAt: new Date()
+    };
+    this.roles.set(id, updated);
+    return updated;
+  }
+
+  async deleteRole(id: number): Promise<boolean> {
+    const role = this.roles.get(id);
+    if (!role || role.isSystem) return false; // Cannot delete system roles
+    return this.roles.delete(id);
+  }
+
+  // Role group mapping operations
+  async getAllRoleGroupMappings(): Promise<RoleGroupMapping[]> {
+    return Array.from(this.roleGroupMappings.values());
+  }
+
+  async getRoleGroupMappingsByRole(roleKey: string): Promise<RoleGroupMapping[]> {
+    return Array.from(this.roleGroupMappings.values()).filter(
+      mapping => mapping.roleKey === roleKey
+    );
+  }
+
+  async createRoleGroupMapping(data: InsertRoleGroupMapping): Promise<RoleGroupMapping> {
+    const id = this.currentId++;
+    const mapping: RoleGroupMapping = {
+      id,
+      roleKey: data.roleKey,
+      oktaGroup: data.oktaGroup,
+      createdAt: new Date()
+    };
+    this.roleGroupMappings.set(id, mapping);
+    return mapping;
+  }
+
+  async deleteRoleGroupMapping(id: number): Promise<boolean> {
+    return this.roleGroupMappings.delete(id);
+  }
+
+  async getRoleByOktaGroup(oktaGroup: string): Promise<string | undefined> {
+    const mapping = Array.from(this.roleGroupMappings.values()).find(
+      m => m.oktaGroup === oktaGroup
+    );
+    return mapping?.roleKey;
   }
 }
 

@@ -76,33 +76,26 @@ async function getSamlConfig(): Promise<SamlConfig> {
   };
 }
 
-// Map SAML attributes to user role
-function mapUserRole(profile: Profile): string {
+// Map SAML attributes to user role using dynamic role group mappings
+async function mapUserRole(profile: Profile): Promise<string> {
   // Check for role attribute in SAML response
   const roleAttribute = (profile as any)['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 
                        (profile as any)['Role'] || 
                        (profile as any)['role'] ||
                        (profile as any)['groups'];
 
-  if (Array.isArray(roleAttribute)) {
-    // Check for specific role groups
-    if (roleAttribute.includes('Support-Admin') || roleAttribute.includes('Admin')) {
-      return 'admin';
+  // Convert to array if single value
+  const groups: string[] = Array.isArray(roleAttribute) ? roleAttribute : (roleAttribute ? [roleAttribute] : []);
+
+  // Try to find a role mapping for any of the user's groups
+  for (const group of groups) {
+    const roleKey = await storage.getRoleByOktaGroup(group);
+    if (roleKey) {
+      return roleKey;
     }
-    if (roleAttribute.includes('Support-Auditor') || roleAttribute.includes('Auditor')) {
-      return 'auditor';
-    }
-    if (roleAttribute.includes('Support-Contributor') || roleAttribute.includes('Contributor')) {
-      return 'contributor';
-    }
-  } else if (typeof roleAttribute === 'string') {
-    const role = roleAttribute.toLowerCase();
-    if (role.includes('admin')) return 'admin';
-    if (role.includes('auditor')) return 'auditor';
-    if (role.includes('contributor')) return 'contributor';
   }
 
-  // Default role
+  // Default role if no mapping found
   return 'viewer';
 }
 
@@ -116,7 +109,7 @@ export async function configureSamlAuth(): Promise<void> {
     return;
   }
 
-  const verifyCallback: VerifyWithoutRequest = (profile: Profile | null, done: VerifiedCallback) => {
+  const verifyCallback: VerifyWithoutRequest = async (profile: Profile | null, done: VerifiedCallback) => {
     try {
       if (!profile) {
         return done(new Error('No profile returned from SAML'));
@@ -141,11 +134,14 @@ export async function configureSamlAuth(): Promise<void> {
       // Extract groups from SAML profile
       const groups = (profile as any)['groups'] || [];
       
+      // Map user role based on Okta groups (now uses dynamic mappings)
+      const role = await mapUserRole(profile);
+      
       const user: SamlUser = {
         id: email,
         email: email,
         name: name || email,
-        role: mapUserRole(profile),
+        role: role,
         groups: Array.isArray(groups) ? groups : [groups].filter(Boolean)
       };
 

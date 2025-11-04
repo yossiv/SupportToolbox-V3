@@ -132,6 +132,24 @@ export const webhooks = pgTable("webhooks", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+export const roles = pgTable("roles", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  permissions: text("permissions").notNull(), // JSON string of permissions object
+  isSystem: boolean("is_system").notNull().default(false), // System roles cannot be deleted
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const roleGroupMappings = pgTable("role_group_mappings", {
+  id: serial("id").primaryKey(),
+  roleKey: text("role_key").notNull(),
+  oktaGroup: text("okta_group").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -176,6 +194,19 @@ export const insertWebhookSchema = createInsertSchema(webhooks).omit({
 });
 
 export const updateWebhookSchema = insertWebhookSchema.partial();
+
+export const insertRoleSchema = createInsertSchema(roles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updateRoleSchema = insertRoleSchema.partial();
+
+export const insertRoleGroupMappingSchema = createInsertSchema(roleGroupMappings).omit({
+  id: true,
+  createdAt: true,
+});
 
 // Validation schemas
 export const loginSchema = z.object({
@@ -224,3 +255,8 @@ export type UpdateNotificationSettings = z.infer<typeof updateNotificationSettin
 export type Webhook = typeof webhooks.$inferSelect;
 export type InsertWebhook = z.infer<typeof insertWebhookSchema>;
 export type UpdateWebhook = z.infer<typeof updateWebhookSchema>;
+export type Role = typeof roles.$inferSelect;
+export type InsertRole = z.infer<typeof insertRoleSchema>;
+export type UpdateRole = z.infer<typeof updateRoleSchema>;
+export type RoleGroupMapping = typeof roleGroupMappings.$inferSelect;
+export type InsertRoleGroupMapping = z.infer<typeof insertRoleGroupMappingSchema>;
