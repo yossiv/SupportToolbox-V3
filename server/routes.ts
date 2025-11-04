@@ -98,18 +98,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         let localUser = await storage.getUserByEmail(samlUser.email);
 
         if (!localUser && autoProvision) {
-          // Auto-provision: create new user
+          // Auto-provision: create new user with role from SAML groups
           const hashedPassword = await bcrypt.hash(Math.random().toString(36), 10); // Random password for SAML users
+          const role = samlUser.role || "viewer"; // Use role determined from SAML groups
+          
           localUser = await storage.createUser({
-            name: samlUser.displayName || samlUser.email.split('@')[0],
+            name: samlUser.name || samlUser.email.split('@')[0],
             email: samlUser.email,
             password: hashedPassword,
-            role: "viewer", // Default role for auto-provisioned users
+            role: role,
             organization: samlUser.organization || "SAML"
           });
           
-          await logAudit("CREATE", "User", samlUser.email, `Auto-provisioned user via SAML login`);
-          console.log('Auto-provisioned new user via SAML:', samlUser.email);
+          await logAudit("CREATE", "User", samlUser.email, `Auto-provisioned user via SAML login with role: ${role}, groups: ${JSON.stringify(samlUser.groups || [])}`);
+          console.log('Auto-provisioned new user via SAML:', {
+            email: samlUser.email,
+            role: role,
+            groups: samlUser.groups
+          });
         } else if (!localUser && !autoProvision) {
           console.error('SAML login failed: User not found and auto-provisioning is disabled');
           return res.redirect("/login?error=not_authorized");

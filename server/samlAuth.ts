@@ -138,15 +138,23 @@ export async function configureSamlAuth(): Promise<void> {
         return done(new Error('No email found in SAML response'));
       }
 
+      // Extract groups from SAML profile
+      const groups = (profile as any)['groups'] || [];
+      
       const user: SamlUser = {
         id: email,
         email: email,
         name: name || email,
         role: mapUserRole(profile),
-        groups: (profile as any)['groups'] || []
+        groups: Array.isArray(groups) ? groups : [groups].filter(Boolean)
       };
 
-      console.log('SAML authentication successful:', { email: user.email, name: user.name, role: user.role });
+      console.log('SAML authentication successful:', { 
+        email: user.email, 
+        name: user.name, 
+        role: user.role,
+        groups: user.groups 
+      });
       return done(null, user);
     } catch (error) {
       console.error('SAML profile processing error:', error);
