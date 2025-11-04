@@ -17,7 +17,7 @@ import { Loader2, CheckCircle2, XCircle, ExternalLink, AlertCircle } from "lucid
 
 // Base schema for form validation
 const createSamlSettingsSchema = (isConfigured: boolean) => z.object({
-  metadataUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  metadataUrl: z.union([z.string().url("Must be a valid URL"), z.literal("")]).optional(),
   ssoUrl: z.string().url("Must be a valid URL"),
   issuer: z.string().min(1, "Issuer is required"),
   certificate: isConfigured 
@@ -85,8 +85,11 @@ export default function AdminSamlSettings() {
     mutationFn: async (data: SamlSettingsForm) => {
       // Only include certificate if it's been changed (non-empty)
       const payload = {
+        metadataUrl: data.metadataUrl || undefined,
         ssoUrl: data.ssoUrl,
+        issuer: data.issuer,
         enabled: data.enabled,
+        autoProvision: data.autoProvision,
         ...(data.certificate ? { certificate: data.certificate } : {})
       };
       const res = await apiRequest("PUT", "/api/admin/saml-settings", payload);
