@@ -78,12 +78,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   };
 
   // SAML Authentication routes
-  app.get("/auth/saml", passport.authenticate("saml", { failureRedirect: "/login" }));
+  app.get("/auth/saml", (req, res, next) => {
+    console.log('=== SAML Login Initiated ===');
+    console.log('Request headers:', req.headers);
+    passport.authenticate("saml", { 
+      failureRedirect: "/login",
+      failureFlash: true 
+    })(req, res, next);
+  });
 
   app.post("/auth/saml/callback", 
-    passport.authenticate("saml", { failureRedirect: "/login" }),
+    (req, res, next) => {
+      console.log('=== SAML Callback Received ===');
+      console.log('Body keys:', Object.keys(req.body));
+      passport.authenticate("saml", { 
+        failureRedirect: "/login" 
+      })(req, res, next);
+    },
     async (req: any, res) => {
       try {
+        console.log('=== SAML Authentication Successful ===');
         const samlUser = req.user;
         if (!samlUser || !samlUser.email) {
           console.error('SAML callback: No user data received');
