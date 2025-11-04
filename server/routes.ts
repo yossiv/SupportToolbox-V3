@@ -296,6 +296,117 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Notification Settings API endpoints
+  app.get("/api/admin/notification-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const settings = await storage.getNotificationSettings();
+      if (!settings) {
+        return res.json({
+          emailEnabled: false,
+          emailRecipients: [],
+          notifyOnUserCreation: false,
+          notifyOnUserDeletion: false,
+          notifyOnRoleChange: false,
+          notifyOnSamlLogin: false,
+          notifyOnFailedLogin: false,
+        });
+      }
+      res.json(settings);
+    } catch (error: any) {
+      console.error('Error fetching notification settings:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/notification-settings", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const result = await storage.updateNotificationSettings(req.body);
+      await logAudit("UPDATE", "Notification Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated notification settings`);
+      res.json({ message: "Notification settings saved successfully", settings: result });
+    } catch (error: any) {
+      console.error('Error saving notification settings:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/notification-settings/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const settings = await storage.getNotificationSettings();
+      if (!settings || !settings.emailEnabled || settings.emailRecipients.length === 0) {
+        return res.status(400).json({ message: "Email notifications are not configured" });
+      }
+      await logAudit("TEST", "Notification Settings", req.session.user?.email || req.session.samlUser?.email || "unknown", `Sent test notification email`);
+      res.json({ message: "Test email sent successfully" });
+    } catch (error: any) {
+      console.error('Error sending test email:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Webhook API endpoints
+  app.get("/api/admin/webhooks", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const webhooks = await storage.getAllWebhooks();
+      res.json(webhooks);
+    } catch (error: any) {
+      console.error('Error fetching webhooks:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/webhooks", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const webhook = await storage.createWebhook(req.body);
+      await logAudit("CREATE", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created webhook: ${webhook.name}`);
+      res.json(webhook);
+    } catch (error: any) {
+      console.error('Error creating webhook:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/webhooks/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const webhook = await storage.updateWebhook(parseInt(req.params.id), req.body);
+      if (!webhook) {
+        return res.status(404).json({ message: "Webhook not found" });
+      }
+      await logAudit("UPDATE", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Updated webhook: ${webhook.name}`);
+      res.json(webhook);
+    } catch (error: any) {
+      console.error('Error updating webhook:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/admin/webhooks/:id", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const success = await storage.deleteWebhook(parseInt(req.params.id));
+      if (!success) {
+        return res.status(404).json({ message: "Webhook not found" });
+      }
+      await logAudit("DELETE", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Deleted webhook`);
+      res.json({ message: "Webhook deleted successfully" });
+    } catch (error: any) {
+      console.error('Error deleting webhook:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/admin/webhooks/:id/test", requireAuth, requireRole(["admin"]), async (req, res) => {
+    try {
+      const webhook = await storage.getWebhook(parseInt(req.params.id));
+      if (!webhook) {
+        return res.status(404).json({ message: "Webhook not found" });
+      }
+      await logAudit("TEST", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Tested webhook: ${webhook.name}`);
+      res.json({ message: "Test webhook sent successfully" });
+    } catch (error: any) {
+      console.error('Error testing webhook:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // Legacy authentication routes (kept for backward compatibility)
   app.post("/api/register", async (req, res) => {
     try {

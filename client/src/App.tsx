@@ -12,10 +12,8 @@ import Login from "@/pages/Login";
 import Games from "@/pages/Games";
 import AddGame from "@/pages/AddGame";
 import AddPlayer from "@/pages/AddPlayer";
-import ManageUsers from "@/pages/ManageUsers";
-import AuditLog from "@/pages/AuditLog";
+import Administration from "@/pages/Administration";
 import DataManagement from "@/pages/DataManagement";
-import AdminSamlSettings from "@/pages/AdminSamlSettings";
 import NotFound from "@/pages/not-found";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 
@@ -93,27 +91,15 @@ function Router() {
           </ProtectedRoute>
         </Route>
         
-        <Route path="/manage-users">
+        <Route path="/administration">
           <ProtectedRoute requiredRoles={["admin"]}>
-            <ManageUsers />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/audit-log">
-          <ProtectedRoute requiredRoles={["admin", "auditor"]}>
-            <AuditLog />
+            <Administration />
           </ProtectedRoute>
         </Route>
         
         <Route path="/data-management">
           <ProtectedRoute requiredRoles={["admin"]}>
             <DataManagement />
-          </ProtectedRoute>
-        </Route>
-        
-        <Route path="/admin/saml-settings">
-          <ProtectedRoute requiredRoles={["admin"]}>
-            <AdminSamlSettings />
           </ProtectedRoute>
         </Route>
         
