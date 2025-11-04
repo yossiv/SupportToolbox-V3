@@ -136,8 +136,8 @@ export const updateSamlSettingsSchema = insertSamlSettingsSchema.partial();
 
 // Validation schemas
 export const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 export const registerSchema = insertUserSchema.extend({
