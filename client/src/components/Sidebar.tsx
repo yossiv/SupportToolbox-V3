@@ -61,7 +61,10 @@ export function Sidebar() {
     label: string; 
     testId: string;
   }) => {
-    const isActive = location === href;
+    // Check if current location matches the href (handles query params)
+    const [path, query] = href.split('?');
+    const isActive = location.startsWith(path) && (!query || location.includes(query));
+    
     return (
       <Link href={href}>
         <div
@@ -151,7 +154,12 @@ export function Sidebar() {
             <SectionHeader label="Administration" section="administration" icon={Settings} />
             {expandedSections.administration && (
               <div className="mt-2 space-y-1">
-                <NavItem href="/administration" icon={Settings} label="Settings" testId="nav-administration" />
+                <NavItem href="/administration?tab=users" icon={Users} label="Users" testId="nav-users" />
+                <NavItem href="/administration?tab=roles" icon={Shield} label="Roles" testId="nav-roles" />
+                <NavItem href="/administration?tab=saml" icon={Settings} label="SAML" testId="nav-saml" />
+                <NavItem href="/administration?tab=audit" icon={FileText} label="Audit" testId="nav-audit" />
+                <NavItem href="/administration?tab=notifications" icon={Bell} label="Notifications" testId="nav-notifications" />
+                <NavItem href="/administration?tab=webhooks" icon={Webhook} label="Webhooks" testId="nav-webhooks" />
               </div>
             )}
           </div>
@@ -163,7 +171,7 @@ export function Sidebar() {
             <SectionHeader label="Audit & Reports" section="auditReport" icon={BarChart3} />
             {expandedSections.auditReport && (
               <div className="mt-2 space-y-1">
-                <NavItem href="/administration" icon={FileText} label="Audit Logs" testId="nav-audit-logs" />
+                <NavItem href="/audit-logs" icon={FileText} label="Audit Logs" testId="nav-audit-logs" />
               </div>
             )}
           </div>
