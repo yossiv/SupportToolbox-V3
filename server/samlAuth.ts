@@ -9,6 +9,7 @@ interface SamlConfig {
   issuer: string;
   idpCert: string;
   callbackUrl: string;
+  identifierFormat?: string;
   acceptedClockSkewMs?: number;
   attributeConsumingServiceIndex?: string;
   authnContext?: string[];
@@ -68,6 +69,7 @@ async function getSamlConfig(): Promise<SamlConfig> {
     issuer: spEntityId,
     idpCert: certificate,
     callbackUrl: `${protocol}://${host}/auth/saml/callback`,
+    identifierFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
     acceptedClockSkewMs: -1,
     attributeConsumingServiceIndex: "false",
     authnContext: ["http://schemas.microsoft.com/ws/2008/06/identity/authenticationmethod/password"],
