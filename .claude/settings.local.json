@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run db:push:*)",
+      "Bash(npm run check:*)",
+      "Bash(npm run build:*)",
+      "Bash(curl:*)",
+      "Bash(psql:*)",
+      "Bash(npx tsx test-webhook.js)",
+      "Bash(npx tsc:*)",
+      "Bash(node -e:*)",
+      "Bash(pkill:*)",
+      "Bash(npm run dev:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

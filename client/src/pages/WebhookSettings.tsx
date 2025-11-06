@@ -44,14 +44,13 @@ interface WebhookConfig {
 }
 
 const availableEvents = [
-  { value: "user.created", label: "User Created" },
-  { value: "user.updated", label: "User Updated" },
-  { value: "user.deleted", label: "User Deleted" },
-  { value: "user.login", label: "User Login" },
-  { value: "game.created", label: "Game Created" },
-  { value: "game.updated", label: "Game Updated" },
-  { value: "player.created", label: "Player Created" },
-  { value: "player.updated", label: "Player Updated" },
+  { value: "*", label: "All Events" },
+  { value: "LOGIN", label: "User Login" },
+  { value: "LOGOUT", label: "User Logout" },
+  { value: "CREATE", label: "Create (Any Entity)" },
+  { value: "UPDATE", label: "Update (Any Entity)" },
+  { value: "DELETE", label: "Delete (Any Entity)" },
+  { value: "TEST", label: "Test Actions" },
 ];
 
 export default function WebhookSettings() {
@@ -71,7 +70,9 @@ export default function WebhookSettings() {
 
   const createMutation = useMutation({
     mutationFn: async (data: WebhookConfig) => {
-      const res = await apiRequest("POST", "/api/admin/webhooks", data);
+      // Strip out timestamp fields that shouldn't be sent to API
+      const { id, createdAt, updatedAt, ...cleanData } = data as any;
+      const res = await apiRequest("POST", "/api/admin/webhooks", cleanData);
       return await res.json();
     },
     onSuccess: () => {
@@ -94,7 +95,9 @@ export default function WebhookSettings() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: WebhookConfig) => {
-      const res = await apiRequest("PUT", `/api/admin/webhooks/${data.id}`, data);
+      // Strip out timestamp fields that shouldn't be sent to API
+      const { id, createdAt, updatedAt, ...cleanData } = data as any;
+      const res = await apiRequest("PUT", `/api/admin/webhooks/${id}`, cleanData);
       return await res.json();
     },
     onSuccess: () => {

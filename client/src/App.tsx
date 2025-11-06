@@ -15,6 +15,7 @@ import AddPlayer from "@/pages/AddPlayer";
 import Administration from "@/pages/Administration";
 import AuditLogs from "@/pages/AuditLogs";
 import DataManagement from "@/pages/DataManagement";
+import SessionSettings from "@/pages/SessionSettings";
 import NotFound from "@/pages/not-found";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
 
@@ -110,7 +111,13 @@ function Router() {
               <DataManagement />
             </ProtectedRoute>
           </Route>
-          
+
+          <Route path="/session-settings">
+            <ProtectedRoute requiredRoles={["super_admin", "admin"]}>
+              <SessionSettings />
+            </ProtectedRoute>
+          </Route>
+
           <Route path="/change-password">
             <ProtectedRoute>
               <ChangePasswordModal />

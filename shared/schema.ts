@@ -9,6 +9,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   role: text("role").notNull().default("viewer"), // viewer, contributor, admin, auditor
   organization: text("organization").notNull(),
+  suspended: boolean("suspended").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -150,6 +151,13 @@ export const roleGroupMappings = pgTable("role_group_mappings", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const sessionSettings = pgTable("session_settings", {
+  id: serial("id").primaryKey(),
+  sessionTimeout: integer("session_timeout").notNull().default(30), // Session timeout in minutes (5, 10, 15, 30, 60)
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -208,6 +216,14 @@ export const insertRoleGroupMappingSchema = createInsertSchema(roleGroupMappings
   createdAt: true,
 });
 
+export const insertSessionSettingsSchema = createInsertSchema(sessionSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const updateSessionSettingsSchema = insertSessionSettingsSchema.partial();
+
 // Validation schemas
 export const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -260,3 +276,6 @@ export type InsertRole = z.infer<typeof insertRoleSchema>;
 export type UpdateRole = z.infer<typeof updateRoleSchema>;
 export type RoleGroupMapping = typeof roleGroupMappings.$inferSelect;
 export type InsertRoleGroupMapping = z.infer<typeof insertRoleGroupMappingSchema>;
+export type SessionSettings = typeof sessionSettings.$inferSelect;
+export type InsertSessionSettings = z.infer<typeof insertSessionSettingsSchema>;
+export type UpdateSessionSettings = z.infer<typeof updateSessionSettingsSchema>;

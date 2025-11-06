@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Plus, UserCog, Key, Trash2 } from "lucide-react";
+import { Plus, UserCog, Key, Trash2, Ban, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { ConfirmationModal } from "@/components/ConfirmationModal";
@@ -150,6 +150,38 @@ export default function ManageUsers() {
     },
   });
 
+  const toggleSuspendMutation = useMutation({
+    mutationFn: async ({ userId, suspended }: { userId: number; suspended: boolean }) => {
+      const response = await fetch(`/api/users/${userId}/suspended`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ suspended }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message);
+      }
+
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: variables.suspended ? "User suspended successfully" : "User unsuspended successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: number) => {
       const response = await fetch(`/api/users/${userId}`, {
@@ -195,6 +227,10 @@ export default function ManageUsers() {
     if (resetPasswordUserId && newPassword) {
       updatePasswordMutation.mutate({ userId: resetPasswordUserId, newPassword });
     }
+  };
+
+  const handleToggleSuspend = (userId: number, currentSuspended: boolean) => {
+    toggleSuspendMutation.mutate({ userId, suspended: !currentSuspended });
   };
 
   const handleDeleteUser = () => {
@@ -364,9 +400,16 @@ export default function ManageUsers() {
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.organization}</TableCell>
                     <TableCell>
-                      <Badge className={getRoleBadgeColor(user.role)}>
-                        {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge className={getRoleBadgeColor(user.role)}>
+                          {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                        </Badge>
+                        {user.suspended && (
+                          <Badge variant="destructive" className="bg-orange-600">
+                            Suspended
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
@@ -458,6 +501,26 @@ export default function ManageUsers() {
                             </div>
                           </DialogContent>
                         </Dialog>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleToggleSuspend(user.id, user.suspended)}
+                          className={user.suspended ? "text-green-600 hover:text-green-700" : "text-orange-600 hover:text-orange-700"}
+                          disabled={toggleSuspendMutation.isPending}
+                        >
+                          {user.suspended ? (
+                            <>
+                              <ShieldCheck className="w-4 h-4 mr-1" />
+                              Unsuspend
+                            </>
+                          ) : (
+                            <>
+                              <Ban className="w-4 h-4 mr-1" />
+                              Suspend
+                            </>
+                          )}
+                        </Button>
 
                         <Button
                           variant="ghost"

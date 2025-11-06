@@ -4,16 +4,18 @@ import session from "express-session";
 import MemoryStore from "memorystore";
 import passport from "passport";
 import { storage } from "./storage";
-import { 
+import {
   loginSchema, registerSchema, changePasswordSchema,
   insertGameSchema, insertAccountSchema, type User,
-  insertSamlSettingsSchema, updateSamlSettingsSchema
+  insertSamlSettingsSchema, updateSamlSettingsSchema,
+  insertWebhookSchema, updateWebhookSchema
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import multer from "multer";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "./emailService";
 import { configureSamlAuth, getSamlMetadata, type SamlUser } from "./samlAuth";
+import { triggerWebhooks, sendTestWebhook } from "./webhookService";
 
 const MemoryStoreSession = MemoryStore(session);
 
@@ -74,6 +76,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       entityType,
       entityId,
       details
+    });
+
+    // Trigger webhooks for this event (async, don't wait)
+    triggerWebhooks(actionType, entityType, userEmail, details, entityId).catch(err => {
+      console.error('Failed to trigger webhooks:', err);
     });
   };
 
@@ -147,6 +154,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else if (!localUser && !autoProvision) {
           console.error('SAML login failed: User not found and auto-provisioning is disabled');
           return res.redirect("/login?error=not_authorized");
+        }
+
+        // Check if user is suspended
+        if (localUser && localUser.suspended) {
+          console.error('SAML login failed: User account is suspended');
+          return res.redirect("/login?error=account_suspended");
         }
 
         // Store both SAML user and local user in session
@@ -389,7 +402,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/webhooks", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
-      const webhook = await storage.createWebhook(req.body);
+      // Validate webhook data with schema
+      const validatedData = insertWebhookSchema.parse(req.body);
+      const webhook = await storage.createWebhook(validatedData);
       await logAudit("CREATE", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Created webhook: ${webhook.name}`);
       res.json(webhook);
     } catch (error: any) {
@@ -400,7 +415,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/admin/webhooks/:id", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
-      const webhook = await storage.updateWebhook(parseInt(req.params.id), req.body);
+      // Validate webhook data with schema (partial update allowed)
+      const validatedData = updateWebhookSchema.parse(req.body);
+      const webhook = await storage.updateWebhook(parseInt(req.params.id), validatedData);
       if (!webhook) {
         return res.status(404).json({ message: "Webhook not found" });
       }
@@ -428,14 +445,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/webhooks/:id/test", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
     try {
+      console.log('\n========================================');
+      console.log('WEBHOOK TEST REQUEST RECEIVED');
+      console.log('========================================');
+      console.log('Webhook ID:', req.params.id);
+
       const webhook = await storage.getWebhook(parseInt(req.params.id));
       if (!webhook) {
+        console.log('❌ Webhook not found in database');
         return res.status(404).json({ message: "Webhook not found" });
       }
-      await logAudit("TEST", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Tested webhook: ${webhook.name}`);
-      res.json({ message: "Test webhook sent successfully" });
+
+      console.log('✓ Webhook found:', webhook.name);
+      console.log('  URL:', webhook.url);
+      console.log('  Enabled:', webhook.enabled);
+      console.log('  Events:', webhook.events);
+
+      // Actually send the test webhook
+      console.log('\n--- Calling sendTestWebhook ---');
+      const result = await sendTestWebhook(webhook);
+      console.log('\n--- sendTestWebhook returned ---');
+      console.log('Result:', JSON.stringify(result, null, 2));
+
+      await logAudit("TEST", "Webhook", req.session.user?.email || req.session.samlUser?.email || "unknown", `Tested webhook: ${webhook.name} - ${result.success ? 'Success' : 'Failed'}`);
+
+      if (result.success) {
+        console.log('✅ Responding to client with success');
+        res.json({ message: result.message });
+      } else {
+        console.log('❌ Responding to client with failure');
+        res.status(500).json({ message: result.message });
+      }
+      console.log('========================================\n');
     } catch (error: any) {
-      console.error('Error testing webhook:', error);
+      console.error('❌ ERROR in test endpoint:', error);
+      console.error('Error stack:', error.stack);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  // Session Settings API endpoints
+  app.get("/api/admin/session-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
+    try {
+      const settings = await storage.getSessionSettings();
+      res.json(settings || { sessionTimeout: 30 });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/admin/session-settings", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
+    try {
+      const settings = await storage.updateSessionSettings(req.body);
+
+      await logAudit(
+        "UPDATE",
+        "Session Settings",
+        req.session.user?.email || req.session.samlUser?.email || "unknown",
+        `Updated session timeout to ${req.body.sessionTimeout} minutes`
+      );
+
+      res.json(settings);
+    } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
   });
@@ -570,6 +641,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validPassword = await bcrypt.compare(data.password, user.password);
       if (!validPassword) {
         return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Check if user is suspended
+      if (user.suspended) {
+        return res.status(403).json({ message: "Your account has been suspended. Please contact an administrator." });
       }
 
       req.session.userId = user.id;
@@ -840,6 +916,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await logAudit("UPDATE", "User", adminEmail, `Reset password for ${user.email}`);
 
       res.json({ message: "Password updated successfully" });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/users/:id/suspended", requireAuth, requireRole(["super_admin", "admin"]), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      const { suspended } = req.body;
+
+      const user = await storage.updateUserSuspended(userId, suspended);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await logAudit(
+        "UPDATE",
+        "User",
+        req.session.user?.email || req.session.samlUser?.email || "unknown",
+        `${suspended ? 'Suspended' : 'Unsuspended'} user: ${user.email}`
+      );
+
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }

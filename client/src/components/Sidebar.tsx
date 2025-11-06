@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { canManageUsers, canAddContent, canViewAuditLog } from "@/lib/auth";
 import { Link, useLocation } from "wouter";
-import { 
-  Gamepad2, 
-  Plus, 
-  UserPlus, 
-  Users, 
-  FileText, 
+import {
+  Gamepad2,
+  Plus,
+  UserPlus,
+  Users,
+  FileText,
   Settings,
   Shield,
   Bell,
@@ -18,6 +18,7 @@ import {
   ChevronRight,
   BarChart3,
   Menu,
+  Clock,
   X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function Sidebar() {
 
   const handleLogout = async () => {
     try {
-      if (user && typeof user.id === 'string' && user.id.includes('@')) {
+      if (user && typeof user.id === 'string' && (user.id as string).includes('@')) {
         await fetch("/api/saml-logout", { method: "POST", credentials: "include" });
         window.location.href = "/login";
       } else {
@@ -160,6 +161,7 @@ export function Sidebar() {
                 <NavItem href="/administration?tab=audit" icon={FileText} label="Audit" testId="nav-audit" />
                 <NavItem href="/administration?tab=notifications" icon={Bell} label="Notifications" testId="nav-notifications" />
                 <NavItem href="/administration?tab=webhooks" icon={Webhook} label="Webhooks" testId="nav-webhooks" />
+                <NavItem href="/session-settings" icon={Clock} label="Session Settings" testId="nav-session-settings" />
               </div>
             )}
           </div>
@@ -187,19 +189,19 @@ export function Sidebar() {
             </p>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-xs px-2 py-0.5 bg-primary/20 text-primary rounded" data-testid="sidebar-user-role">
-                {user?.role.charAt(0).toUpperCase() + user?.role.slice(1)}
+                {user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : ''}
               </span>
               <span className="text-xs text-slate-400" data-testid="sidebar-user-org">
-                {user?.organization}
+                {user?.organization || ''}
               </span>
             </div>
           </div>
         </div>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={handleLogout}
-          className="w-full justify-start text-slate-300 border-slate-600 hover:bg-slate-800 hover:text-white"
+          className="w-full justify-start text-slate-300 border border-slate-600 hover:bg-slate-800 hover:text-white hover:border-slate-500"
           data-testid="button-logout"
         >
           <LogOut className="mr-2 h-4 w-4" />

@@ -1,17 +1,18 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "./db";
-import { 
-  users, games, accounts, auditLogs, gameProviders, endpoints, 
+import {
+  users, games, accounts, auditLogs, gameProviders, endpoints,
   currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
-  roles, roleGroupMappings, notificationSettings, webhooks,
-  type User, type InsertUser, type Game, type InsertGame, 
+  roles, roleGroupMappings, notificationSettings, webhooks, sessionSettings,
+  type User, type InsertUser, type Game, type InsertGame,
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language, type SamlSettings,
   type InsertSamlSettings, type UpdateSamlSettings, type Role, type InsertRole,
   type UpdateRole, type RoleGroupMapping, type InsertRoleGroupMapping,
   type NotificationSettings, type InsertNotificationSettings, type UpdateNotificationSettings,
-  type Webhook, type InsertWebhook, type UpdateWebhook
+  type Webhook, type InsertWebhook, type UpdateWebhook,
+  type SessionSettings, type InsertSessionSettings, type UpdateSessionSettings
 } from "@shared/schema";
 import { IStorage } from "./storage";
 import bcrypt from "bcrypt";
@@ -170,6 +171,11 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserPassword(id: number, password: string): Promise<User | undefined> {
     const result = await db.update(users).set({ password }).where(eq(users.id, id)).returning();
+    return result[0];
+  }
+
+  async updateUserSuspended(id: number, suspended: boolean): Promise<User | undefined> {
+    const result = await db.update(users).set({ suspended }).where(eq(users.id, id)).returning();
     return result[0];
   }
 
@@ -495,8 +501,10 @@ export class DatabaseStorage implements IStorage {
     if (!existing) {
       return undefined;
     }
+    // Exclude timestamp fields from update data to avoid type issues
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const result = await db.update(samlSettings)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...cleanData, updatedAt: new Date() })
       .where(eq(samlSettings.id, existing.id))
       .returning();
     return result[0];
@@ -527,8 +535,10 @@ export class DatabaseStorage implements IStorage {
     if (!existing) {
       return undefined;
     }
+    // Exclude timestamp fields from update data to avoid type issues
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const result = await db.update(notificationSettings)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...cleanData, updatedAt: new Date() })
       .where(eq(notificationSettings.id, existing.id))
       .returning();
     return result[0];
@@ -545,13 +555,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createWebhook(data: InsertWebhook): Promise<Webhook> {
-    const result = await db.insert(webhooks).values(data).returning();
+    // Exclude timestamp fields - let database handle them with defaults
+    const { createdAt, updatedAt, ...cleanData } = data as any;
+    const result = await db.insert(webhooks).values(cleanData).returning();
     return result[0];
   }
 
   async updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined> {
+    // Exclude timestamp fields from update data to avoid type issues
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const result = await db.update(webhooks)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...cleanData, updatedAt: new Date() })
       .where(eq(webhooks.id, id))
       .returning();
     return result[0];
@@ -583,8 +597,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateRole(id: number, data: UpdateRole): Promise<Role | undefined> {
+    // Exclude timestamp fields from update data to avoid type issues
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const result = await db.update(roles)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...cleanData, updatedAt: new Date() })
       .where(eq(roles.id, id))
       .returning();
     return result[0];
@@ -622,5 +638,33 @@ export class DatabaseStorage implements IStorage {
   async getRoleByOktaGroup(oktaGroup: string): Promise<string | undefined> {
     const mapping = await db.select().from(roleGroupMappings).where(eq(roleGroupMappings.oktaGroup, oktaGroup)).limit(1);
     return mapping[0]?.roleKey;
+  }
+
+  // Session settings operations
+  async getSessionSettings(): Promise<SessionSettings | undefined> {
+    const result = await db.select().from(sessionSettings).limit(1);
+    return result[0];
+  }
+
+  async createSessionSettings(data: InsertSessionSettings): Promise<SessionSettings> {
+    const result = await db.insert(sessionSettings).values(data).returning();
+    return result[0];
+  }
+
+  async updateSessionSettings(data: UpdateSessionSettings): Promise<SessionSettings | undefined> {
+    // Get the existing settings first
+    const existing = await this.getSessionSettings();
+    if (!existing) {
+      // If no settings exist, create them
+      return this.createSessionSettings(data as InsertSessionSettings);
+    }
+
+    // Exclude timestamp fields from update data
+    const { createdAt, updatedAt, ...cleanData } = data as any;
+    const result = await db.update(sessionSettings)
+      .set({ ...cleanData, updatedAt: new Date() })
+      .where(eq(sessionSettings.id, existing.id))
+      .returning();
+    return result[0];
   }
 }

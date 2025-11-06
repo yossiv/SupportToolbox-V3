@@ -1,8 +1,8 @@
-import { 
-  users, games, accounts, auditLogs, gameProviders, endpoints, 
+import {
+  users, games, accounts, auditLogs, gameProviders, endpoints,
   currencies, contentTypes, platforms, launchTypes, languages, samlSettings,
-  notificationSettings, webhooks, roles, roleGroupMappings,
-  type User, type InsertUser, type Game, type InsertGame, 
+  notificationSettings, webhooks, roles, roleGroupMappings, sessionSettings,
+  type User, type InsertUser, type Game, type InsertGame,
   type Account, type InsertAccount, type AuditLog, type InsertAuditLog,
   type GameProvider, type Endpoint, type Currency, type ContentType,
   type Platform, type LaunchType, type Language, type SamlSettings,
@@ -10,7 +10,8 @@ import {
   type NotificationSettings, type InsertNotificationSettings, type UpdateNotificationSettings,
   type Webhook, type InsertWebhook, type UpdateWebhook,
   type Role, type InsertRole, type UpdateRole,
-  type RoleGroupMapping, type InsertRoleGroupMapping
+  type RoleGroupMapping, type InsertRoleGroupMapping,
+  type SessionSettings, type InsertSessionSettings, type UpdateSessionSettings
 } from "@shared/schema";
 import bcrypt from "bcrypt";
 import { DatabaseStorage } from "./dbStorage";
@@ -22,6 +23,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUserRole(id: number, role: string): Promise<User | undefined>;
   updateUserPassword(id: number, password: string): Promise<User | undefined>;
+  updateUserSuspended(id: number, suspended: boolean): Promise<User | undefined>;
   deleteUser(id: number): Promise<boolean>;
   getAllUsers(): Promise<User[]>;
 
@@ -133,6 +135,11 @@ export interface IStorage {
   createRoleGroupMapping(data: InsertRoleGroupMapping): Promise<RoleGroupMapping>;
   deleteRoleGroupMapping(id: number): Promise<boolean>;
   getRoleByOktaGroup(oktaGroup: string): Promise<string | undefined>;
+
+  // Session settings operations
+  getSessionSettings(): Promise<SessionSettings | undefined>;
+  createSessionSettings(data: InsertSessionSettings): Promise<SessionSettings>;
+  updateSessionSettings(data: UpdateSessionSettings): Promise<SessionSettings | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -149,6 +156,7 @@ export class MemStorage implements IStorage {
   private languages: Map<number, Language>;
   private samlSettings: SamlSettings | undefined;
   private notificationSettingsData: NotificationSettings | undefined;
+  private sessionSettingsData: SessionSettings | undefined;
   private webhooks: Map<number, Webhook>;
   private roles: Map<number, Role>;
   private roleGroupMappings: Map<number, RoleGroupMapping>;
@@ -283,6 +291,7 @@ export class MemStorage implements IStorage {
       password: hashedPassword1,
       role: "admin",
       organization: "Spiral",
+      suspended: false,
       createdAt: new Date()
     };
     this.users.set(adminUser1.id, adminUser1);
@@ -296,6 +305,7 @@ export class MemStorage implements IStorage {
       password: hashedPassword2,
       role: "admin",
       organization: "Local",
+      suspended: false,
       createdAt: new Date()
     };
     this.users.set(adminUser2.id, adminUser2);
@@ -461,11 +471,12 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
-    const user: User = { 
+    const user: User = {
       ...insertUser,
       role: insertUser.role || "viewer",
-      id, 
-      createdAt: new Date() 
+      suspended: insertUser.suspended ?? false,
+      id,
+      createdAt: new Date()
     };
     this.users.set(id, user);
     return user;
@@ -485,6 +496,16 @@ export class MemStorage implements IStorage {
     const user = this.users.get(id);
     if (user) {
       const updatedUser = { ...user, password };
+      this.users.set(id, updatedUser);
+      return updatedUser;
+    }
+    return undefined;
+  }
+
+  async updateUserSuspended(id: number, suspended: boolean): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (user) {
+      const updatedUser = { ...user, suspended };
       this.users.set(id, updatedUser);
       return updatedUser;
     }
@@ -928,13 +949,15 @@ export class MemStorage implements IStorage {
 
   async createWebhook(data: InsertWebhook): Promise<Webhook> {
     const id = this.currentId++;
+    // Exclude timestamp fields from incoming data
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const webhook: Webhook = {
       id,
-      name: data.name,
-      url: data.url,
-      events: data.events ?? [],
-      enabled: data.enabled ?? true,
-      secret: data.secret || undefined,
+      name: cleanData.name,
+      url: cleanData.url,
+      events: cleanData.events ?? [],
+      enabled: cleanData.enabled ?? true,
+      secret: cleanData.secret || null,
       createdAt: new Date(),
       updatedAt: new Date()
     };
@@ -945,10 +968,12 @@ export class MemStorage implements IStorage {
   async updateWebhook(id: number, data: UpdateWebhook): Promise<Webhook | undefined> {
     const existing = this.webhooks.get(id);
     if (!existing) return undefined;
-    
+
+    // Exclude timestamp fields from incoming data
+    const { createdAt, updatedAt, ...cleanData } = data as any;
     const updated: Webhook = {
       ...existing,
-      ...data,
+      ...cleanData,
       id,
       updatedAt: new Date()
     };
@@ -1041,6 +1066,35 @@ export class MemStorage implements IStorage {
       m => m.oktaGroup === oktaGroup
     );
     return mapping?.roleKey;
+  }
+
+  // Session settings operations
+  async getSessionSettings(): Promise<SessionSettings | undefined> {
+    return this.sessionSettingsData;
+  }
+
+  async createSessionSettings(data: InsertSessionSettings): Promise<SessionSettings> {
+    const settings: SessionSettings = {
+      id: 1,
+      sessionTimeout: data.sessionTimeout ?? 30,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.sessionSettingsData = settings;
+    return settings;
+  }
+
+  async updateSessionSettings(data: UpdateSessionSettings): Promise<SessionSettings | undefined> {
+    if (!this.sessionSettingsData) {
+      // Create default settings if they don't exist
+      return this.createSessionSettings(data as InsertSessionSettings);
+    }
+    this.sessionSettingsData = {
+      ...this.sessionSettingsData,
+      ...data,
+      updatedAt: new Date()
+    };
+    return this.sessionSettingsData;
   }
 }
 
