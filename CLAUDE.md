@@ -94,10 +94,11 @@ The PostgreSQL database uses Drizzle ORM with these core tables:
 - `audit_logs`: Comprehensive activity tracking with userId, actionType, entityType
 - `game_providers`, `endpoints`, `currencies`, `platforms`, `languages`, etc.: Reference data tables
 - `saml_settings`: SAML SSO configuration (metadataUrl, ssoUrl, certificate, etc.)
-- `notification_settings`: Webhook configuration for notifications
-- `webhooks`: Webhook endpoints and event subscriptions
+- `notification_settings`: Webhook configuration for notifications (deprecated)
+- `webhooks`: Webhook endpoints and event subscriptions for audit log notifications
 - `roles`: Custom role definitions with hierarchical permissions
 - `role_group_mappings`: Maps SAML groups to application roles
+- `session_settings`: Session timeout and security configuration
 
 All schemas are defined in `shared/schema.ts` using Drizzle's `pgTable` syntax.
 
@@ -107,10 +108,10 @@ All schemas are defined in `shared/schema.ts` using Drizzle's `pgTable` syntax.
 
 **State Management**: TanStack Query (React Query) handles all server state with automatic caching and invalidation. Query client is configured in `client/src/lib/queryClient.ts`.
 
-**Path Aliases**: TypeScript path aliases are configured in `tsconfig.json`:
+**Path Aliases**: TypeScript path aliases are configured in `tsconfig.json` and `vite.config.ts`:
 - `@/*` → `./client/src/*`
 - `@shared/*` → `./shared/*`
-- `@assets/*` → `./attached_assets/*`
+- `@assets/*` → `./attached_assets/*` (Vite only)
 
 **UI Components**: Uses Radix UI primitives styled with Tailwind CSS. Component variants are managed with `class-variance-authority`. All UI primitives are in `client/src/components/ui/`.
 
@@ -136,6 +137,7 @@ All schemas are defined in `shared/schema.ts` using Drizzle's `pgTable` syntax.
 - Authentication required endpoints use `requireAuth` middleware
 - Role-restricted endpoints use `requireRole(['role1', 'role2'])` middleware
 - Audit logging is performed via `logAudit()` helper for all data mutations
+- Webhooks are automatically triggered for audit events (handled asynchronously via `webhookService.ts`)
 
 ### SAML Configuration
 
@@ -179,11 +181,19 @@ Optional:
 - The storage abstraction allows for easier testing and implementation swapping
 
 ### Bulk Import Scripts
-Two standalone scripts exist for importing data:
-- `import_accounts.js`: CSV import for player accounts
-- `bulk_import_accounts.js`: Bulk account creation
+Two standalone Node.js scripts exist in the project root for importing data:
+- `import_accounts.js`: CSV import for player accounts (reads CSV files and bulk inserts into database)
+- `bulk_import_accounts.js`: Programmatic bulk account creation script
 
-These are Node.js scripts that run independently of the main application.
+These scripts run independently of the main application and connect directly to the database. They are typically executed via `node import_accounts.js` or `node bulk_import_accounts.js`.
+
+### Webhook Notifications
+The application includes a webhook notification system (`server/webhookService.ts`) that automatically sends HTTP POST requests to configured webhook endpoints when audit events occur. Features include:
+- Support for generic webhooks (JSON payload)
+- Microsoft Teams adaptive card formatting
+- Power Automate webhook compatibility
+- Event filtering and retry logic
+- Test webhook functionality for validation
 
 ## Database Schema Updates
 

@@ -10,7 +10,9 @@
       "Bash(npx tsc:*)",
       "Bash(node -e:*)",
       "Bash(pkill:*)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(printenv:*)",
+      "Bash(node check-db.js:*)"
     ],
     "deny": [],
     "ask": []

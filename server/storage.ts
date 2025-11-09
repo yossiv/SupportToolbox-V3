@@ -1099,6 +1099,6 @@ export class MemStorage implements IStorage {
 }
 
 // Use database storage if available, otherwise fall back to memory storage
-// Note: DATABASE_URL is injected by Replit's PostgreSQL integration
+// Note: DATABASE_URL is configured in .env file (Neon PostgreSQL)
 import { db } from "./db";
 export const storage = db ? new DatabaseStorage() : new MemStorage();
